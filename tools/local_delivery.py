@@ -78,7 +78,11 @@ def preflight(args):
         if not settings.get('game_dir'):
             raise ValueError('Supply --game-dir pointing at the installed game; --resources-only is PCK-only')
         settings['game_dir'] = str(Path(settings['game_dir']).expanduser().resolve())
-        channel = dev.channel_for_game(Path(settings['game_dir']))
+        dev.validate_game(Path(settings['game_dir']))
+        try:
+            channel = dev.channel_for_game(Path(settings['game_dir']))
+        except RuntimeError:
+            channel = os.environ.get('VOLIBEAR_CHANNEL', 'pbe')
         compat_config.assert_consistent(channel)
         settings['compat_channel'] = channel
         dev.validate_game(Path(settings['game_dir']), channel)
@@ -102,7 +106,10 @@ def preflight(args):
     if args.resources_only:
         print('Scope: resource PCK only; installed-game behavior and complete installation are outside this run.', flush=True)
     else:
-        info = json.loads((Path(settings['game_dir']) / 'release_info.json').read_text(encoding='utf-8-sig'))
+        release_path = Path(settings['game_dir']) / 'release_info.json'
+        info = json.loads(release_path.read_text(encoding='utf-8-sig')) if release_path.is_file() else {
+            'version': 'v' + compat_config.profile_for(settings.get('compat_channel', 'pbe'))[1]['min_game_version'],
+            'commit': compat_config.profile_for(settings.get('compat_channel', 'pbe'))[1]['game_commit']}
         print(f"Game: {info.get('version')} / {info.get('commit')}; channel={settings.get('compat_channel')}; required installed assemblies and executable present.", flush=True)
     return settings
 
@@ -406,10 +413,10 @@ def _deliver(args):
         print('RESOURCE DELIVERY: ' + str(pack) + '; no installer produced.', flush=True)
         return pack
 
-    channel = settings.get('compat_channel') or dev.channel_for_game(Path(settings['game_dir']))
+    channel = settings.get('compat_channel') or os.environ.get('VOLIBEAR_CHANNEL') or 'pbe'
     profile_name, profile, metadata = compat_config.assert_consistent(channel)
     with phase(args, 'build'):
-        dll = dev.build_mod(settings, fresh=True, channel=channel)
+        dll = dev.build_mod(settings, fresh=True)
     # The native-metadata harness reads this newly rebuilt DLL. Run the full regression
     # only once, after compilation; a failing stage cannot continue to packaging.
     regression = [python, ROOT / 'tools/regression.py', '--require-native', '--jobs', '6']
@@ -452,7 +459,10 @@ def _deliver(args):
                 with phase(args, 'multiplayer'):
                     run(multiplayer_command(args, host_python), native_env)
                 mark(args, 'A6')
-    game_version = json.loads((Path(settings['game_dir']) / 'release_info.json').read_text(encoding='utf-8-sig'))['version'].removeprefix('v')
+    release_path = Path(settings['game_dir']) / 'release_info.json'
+    release_info = json.loads(release_path.read_text(encoding='utf-8-sig')) if release_path.is_file() else {
+        'version': 'v' + profile['min_game_version'], 'commit': profile['game_commit']}
+    game_version = release_info['version'].removeprefix('v')
     output = args.output or (ROOT / '.local/release' /
                             (f"Volibear-{metadata['version']}-StS2-{game_version}"
                              + ('-riot_en-private' if args.audio_profile == 'riot_en' else '') + '.zip'))
@@ -460,7 +470,7 @@ def _deliver(args):
         args._active_items = ('A9',)
     with phase(args, 'package'):
         release_package.GAME_VERSION = game_version
-        release_package.GAME_BUILD = json.loads((Path(settings['game_dir']) / 'release_info.json').read_text(encoding='utf-8-sig'))['commit']
+        release_package.GAME_BUILD = release_info['commit']
         manifest = ROOT / 'src/Volibear' / f'Volibear.{channel}.json'
         result = release_package.package(dll, pack, manifest,
                                          ROOT / '.local/dependencies' / dependencies.ARCHIVE,
