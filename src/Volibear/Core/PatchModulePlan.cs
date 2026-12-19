@@ -11,7 +11,8 @@ namespace Volibear.Core;
 /// </summary>
 public static class PatchModulePlan
 {
-    public sealed record Module(string Id, IReadOnlyList<string> Requires, bool Required, Action Install);
+    public sealed record Module(string Id, IReadOnlyList<string> Requires, bool Required, Action Install,
+        Action? Rollback = null);
 
     public static IReadOnlyList<Module> Resolve(IEnumerable<Module> modules)
     {
@@ -47,6 +48,16 @@ public static class PatchModulePlan
     {
         var failures = new List<string>();
         var failed = new HashSet<string>(StringComparer.Ordinal);
+        var committed = new List<Module>();
+        void RollbackCommitted()
+        {
+            for (var index = committed.Count - 1; index >= 0; index--)
+            {
+                try { committed[index].Rollback?.Invoke(); }
+                catch (Exception error) { onFailure?.Invoke(committed[index].Id + ".rollback", error); }
+            }
+            committed.Clear();
+        }
         foreach (var module in Resolve(modules))
         {
             var blocked = (module.Requires ?? []).FirstOrDefault(failed.Contains);
@@ -56,12 +67,17 @@ public static class PatchModulePlan
                 failures.Add(module.Id);
                 failed.Add(module.Id);
                 onFailure?.Invoke(module.Id, error);
-                if (module.Required && !diagnostics) throw error;
+                if (module.Required && !diagnostics)
+                {
+                    RollbackCommitted();
+                    throw error;
+                }
                 continue;
             }
             try
             {
                 module.Install();
+                committed.Add(module);
                 onSuccess?.Invoke(module.Id);
             }
             catch (Exception error)
@@ -69,8 +85,11 @@ public static class PatchModulePlan
                 failures.Add(module.Id);
                 failed.Add(module.Id);
                 onFailure?.Invoke(module.Id, error);
-                if (module.Required && !diagnostics) throw new InvalidOperationException(
-                    $"Required patch module failed: {module.Id}", error);
+                if (module.Required && !diagnostics)
+                {
+                    RollbackCommitted();
+                    throw new InvalidOperationException($"Required patch module failed: {module.Id}", error);
+                }
             }
         }
         return failures;

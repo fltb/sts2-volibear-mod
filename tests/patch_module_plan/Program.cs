@@ -20,4 +20,15 @@ try
     throw new Exception("cycle was accepted");
 }
 catch (InvalidOperationException error) when (error.Message.Contains("cycle", StringComparison.Ordinal)) { }
-Console.WriteLine("PATCH_MODULE_PLAN_PASS checks=3");
+var rollback = new List<string>();
+try
+{
+    PatchModulePlan.Execute([
+        new PatchModulePlan.Module("first", [], true, () => rollback.Add("first"), () => rollback.Add("first-rollback")),
+        new PatchModulePlan.Module("second", ["first"], true, () => throw new InvalidOperationException("required fixture")),
+    ], diagnostics: false);
+    throw new Exception("required failure did not stop");
+}
+catch (InvalidOperationException error) when (error.Message.Contains("Required patch module failed", StringComparison.Ordinal)) { }
+if (!rollback.SequenceEqual(["first", "first-rollback"])) throw new Exception("committed modules did not roll back");
+Console.WriteLine("PATCH_MODULE_PLAN_PASS checks=4");

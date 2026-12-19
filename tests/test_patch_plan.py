@@ -22,7 +22,7 @@ class PatchPlanFixture(unittest.TestCase):
         result = runtime.run(ROOT / 'tests/patch_module_plan/PatchModulePlan.csproj', timeout=120)
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, output)
-        self.assertIn('PATCH_MODULE_PLAN_PASS checks=3', result.stdout)
+        self.assertIn('PATCH_MODULE_PLAN_PASS checks=4', result.stdout)
 
 
 if __name__ == '__main__':
