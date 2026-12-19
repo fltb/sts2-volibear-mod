@@ -18,23 +18,27 @@ class ReleasePackageTests(unittest.TestCase):
         self.dll = self.root / 'Volibear.dll'
         self.pck = self.root / 'Volibear.pck'
         self.manifest = self.root / 'Volibear.json'
-        self.archive = self.root / 'BaseLib.3.4.7.zip'
+        self.archive = self.root / 'BaseLib.3.4.8.zip'
         self.license = self.root / 'LICENSE.txt'
         self.instructions = self.root / 'INSTALL_ZH.md'
         self.output = self.root / 'release/candidate.zip'
         self.dll.write_bytes(b'MZfrozen-mod')
         self.pck.write_bytes(b'GDPCfrozen-pack')
-        self.mod = {'id': 'Volibear', 'version': '0.1.0', 'min_game_version': '0.107.1',
+        self.mod = {'id': 'Volibear', 'version': '0.1.0', 'min_game_version': '0.114.0',
                     'has_dll': True, 'has_pck': True,
-                    'dependencies': [{'id': 'BaseLib', 'min_version': '3.4.7'}]}
+                    'dependencies': [{'id': 'BaseLib', 'min_version': '3.4.8'}]}
         self.manifest.write_text(json.dumps(self.mod), encoding='utf-8')
-        base = dict(self.mod, id='BaseLib', version='v3.4.7', dependencies=[])
+        base = dict(self.mod, id='BaseLib', version='v3.4.8', dependencies=[])
         with zipfile.ZipFile(self.archive, 'w') as z:
-            for name, payload in {'BaseLib.dll': b'MZdependency', 'BaseLib.pck': b'GDPCdependency',
-                                  'BaseLib.json': json.dumps(base).encode()}.items():
+            for name, payload in {
+                'BaseLib.dll': b'MZdependency', 'BaseLib.pck': b'GDPCdependency',
+                'BaseLib.json': json.dumps(base).encode(),
+                'BaseLibCompatibilityHelper.dll': b'MZhelper',
+                'BaseLibCompatibilityHelper.json': b'{"id":"BaseLibCompatibilityHelper","version":"v3.4.8"}',
+            }.items():
                 z.writestr(name, payload)
         self.license.write_bytes(b'MIT License\nfixture notice\n')
-        self.instructions.write_text('# Candidate\n0.107.1 / 59260271; BaseLib 3.4.7\n', encoding='utf-8')
+        self.instructions.write_text('# Candidate\n0.114.0 / a7b9a9c0; BaseLib 3.4.8\n', encoding='utf-8')
         for target, value in (('tools.release_package.dependencies.SHA256', release.sha(self.archive.read_bytes())),
                               ('tools.release_package.LICENSE_SHA256', release.sha(self.license.read_bytes()))):
             mocked = patch(target, value); mocked.start(); self.addCleanup(mocked.stop)
@@ -62,7 +66,7 @@ class ReleasePackageTests(unittest.TestCase):
             self.assertEqual(z.read('mods/Volibear/Volibear.pck'), self.pck.read_bytes())
             self.assertEqual(z.read('mods/Volibear/Volibear.json'), self.manifest.read_bytes())
             record = json.loads(z.read('PACKAGE.json'))
-            self.assertEqual(record['game_build'], '59260271')
+            self.assertEqual(record['game_build'], 'a7b9a9c0')
             self.assertEqual(record['status'], 'packaged-build')
             self.assertNotIn('accepted', record)
             self.assertNotIn(str(self.root), z.read('PACKAGE.json').decode())
@@ -101,7 +105,7 @@ class ReleasePackageTests(unittest.TestCase):
 
     def test_manifest_identity_game_flags_and_dependency_pin_fail(self):
         for field, value in [('id', 'Other'), ('min_game_version', '0.108'), ('has_pck', False),
-                             ('version', ''), ('dependencies', [{'id': 'BaseLib', 'min_version': '3.4.8'}])]:
+                             ('version', ''), ('dependencies', [{'id': 'BaseLib', 'min_version': '3.4.9'}])]:
             with self.subTest(field=field):
                 self.manifest.write_text(json.dumps(dict(self.mod, **{field: value})), encoding='utf-8')
                 with self.assertRaises(ValueError): self.package()
@@ -118,7 +122,7 @@ class ReleasePackageTests(unittest.TestCase):
     def test_dependency_digest_or_version_pin_fail(self):
         with patch.object(release.dependencies, 'SHA256', '0' * 64):
             with self.assertRaisesRegex(ValueError, 'pin'): self.package()
-        with patch.object(release.dependencies, 'VERSION', '3.4.8'):
+        with patch.object(release.dependencies, 'VERSION', '3.4.9'):
             with self.assertRaisesRegex(ValueError, 'pin'): self.package()
 
     def test_extra_game_dll_or_traversal_in_dependency_rejected_even_with_matching_digest(self):
@@ -142,7 +146,7 @@ class ReleasePackageTests(unittest.TestCase):
 
     def test_clean_checkout_contains_the_exact_dependency_license(self):
         license_bytes = (release.ROOT / 'licenses/BaseLib-LICENSE.txt').read_bytes()
-        # Upstream v3.4.7 bytes, independent of this test's mocked fixture hash.
+        # Upstream v3.4.8 bytes, independent of this test's mocked fixture hash.
         self.assertEqual(hashlib.sha256(license_bytes).hexdigest(),
                          '1847e0e0698142ed4347c1441a9fa81c8fbddd44b1d8bbcd5e3647f991759d7f')
 
@@ -190,7 +194,7 @@ class ReleasePackageTests(unittest.TestCase):
             self.assertIn('## ' + heading + '\n', text)
             return text.split('## ' + heading + '\n', 1)[1].split('\n## ', 1)[0]
 
-        for required in ('0.107.1', '59260271', 'BaseLib 3.4.7', 'PACKAGE.json',
+        for required in ('0.114.0', 'a7b9a9c0', 'BaseLib 3.4.8', 'PACKAGE.json',
                          'tools/local_delivery.py --verify-release', '完整发布验收'):
             self.assertIn(required, text)
         requirements = {
@@ -198,7 +202,7 @@ class ReleasePackageTests(unittest.TestCase):
                       'BaseLib.dll', 'BaseLib.pck', 'BaseLib.json', 'SHA-256'),
             '安装': ('退出游戏', '游戏版本', 'SHA-256', '不一致则停止', '符号链接',
                    '目录联接', '不覆盖或合并', '旧包清单和旧哈希', '保留其他 Mod', '存档'),
-            '多人版本一致与保存恢复': ('59260271', '3.4.7', 'PACKAGE.json', '原生多人大厅',
+            '多人版本一致与保存恢复': ('a7b9a9c0', '3.4.8', 'PACKAGE.json', '原生多人大厅',
                               '原生房间检查点', 'checkpoint', '发布门禁', 'Steam', '跨公网'),
             '卸载': ('退出游戏', '原包清单', 'SHA-256', '仅删除', '哈希未变',
                    '来源不明时停止', '完全为空', '不递归删除', '不删除或修改 BaseLib',

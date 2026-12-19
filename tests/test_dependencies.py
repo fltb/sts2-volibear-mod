@@ -25,8 +25,8 @@ class DependencyTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()
-        self.cache = self.root / '.local/dependencies/BaseLib-3.4.7'
-        self.archive = self.root / '.local/dependencies/BaseLib.3.4.7.zip'
+        self.cache = self.root / '.local/dependencies/BaseLib-3.4.8'
+        self.archive = self.root / '.local/dependencies/BaseLib.v3.4.8.zip'
         self.game = self.root / 'game'
         self.game.mkdir()
         (self.game / 'release_info.json').write_text(json.dumps({
@@ -40,8 +40,10 @@ class DependencyTests(unittest.TestCase):
         self.marker = self.root / '.local/deploy/BaseLib.json'
         self.selected = {
             'BaseLib.dll': b'fixture dll', 'BaseLib.pck': b'fixture pack',
-            'BaseLib.json': json.dumps({'id': 'BaseLib', 'version': 'v3.4.7',
+            'BaseLib.json': json.dumps({'id': 'BaseLib', 'version': 'v3.4.8',
                                        'has_dll': True, 'has_pck': True}).encode('utf-8'),
+            'BaseLibCompatibilityHelper.dll': b'fixture helper dll',
+            'BaseLibCompatibilityHelper.json': b'{"id":"BaseLibCompatibilityHelper","version":"v3.4.8"}',
         }
         for patcher in (mock.patch.object(dependencies, 'ROOT', self.root),
                         mock.patch.object(dependencies, 'CACHE', self.cache),
@@ -132,7 +134,7 @@ class DependencyTests(unittest.TestCase):
         self.assertFalse(self.cache.exists())
 
     def test_invalid_manifest_identity_and_version_rejected(self):
-        for field, value in [('id', 'OtherMod'), ('version', 'v3.4.8'), ('version', '3.4.7')]:
+        for field, value in [('id', 'OtherMod'), ('version', 'v3.4.9'), ('version', '3.4.7')]:
             with self.subTest(field=field, value=value):
                 selected = dict(self.selected)
                 manifest = json.loads(selected['BaseLib.json'])
@@ -184,7 +186,7 @@ class DependencyTests(unittest.TestCase):
         dependencies.install(self.selected)
         record = json.loads(self.marker.read_text(encoding='utf-8'))
         self.assertEqual(record['target'], str(self.target))
-        self.assertEqual(record['version'], '3.4.7')
+        self.assertEqual(record['version'], '3.4.8')
         self.assertEqual(record['files'], {name: dependencies.digest(data)
                                            for name, data in self.selected.items()})
         self.assertEqual(notes.read_text(), 'not ours')
@@ -203,7 +205,7 @@ class DependencyTests(unittest.TestCase):
         (self.target / 'BaseLib.dll').write_bytes(self.selected['BaseLib.dll'])
         dependencies.install(self.selected)
         owned = json.loads(self.marker.read_text(encoding='utf-8'))['files']
-        self.assertEqual(set(owned), {'BaseLib.json', 'BaseLib.pck'})
+        self.assertEqual(set(owned), {'BaseLib.json', 'BaseLib.pck', 'BaseLibCompatibilityHelper.dll', 'BaseLibCompatibilityHelper.json'})
 
     def test_changed_unowned_payload_refused_before_any_write(self):
         self.target.mkdir(parents=True)

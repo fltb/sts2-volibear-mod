@@ -16,8 +16,8 @@ except ImportError:
     import dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME_VERSION = os.environ.get('VOLIBEAR_PACKAGE_GAME_VERSION', '0.107.1')
-GAME_BUILD = os.environ.get('VOLIBEAR_PACKAGE_GAME_BUILD', '59260271')
+GAME_VERSION = os.environ.get('VOLIBEAR_PACKAGE_GAME_VERSION', '0.114.0')
+GAME_BUILD = os.environ.get('VOLIBEAR_PACKAGE_GAME_BUILD', 'a7b9a9c0')
 CHANNEL_JSON = os.environ.get('VOLIBEAR_PACKAGE_CHANNEL_JSON')
 PRODUCER = 'volibear-release-package-v1'
 LICENSE_SHA256 = '1847e0e0698142ed4347c1441a9fa81c8fbddd44b1d8bbcd5e3647f991759d7f'
@@ -30,7 +30,7 @@ DISTRIBUTION_NOTICES = {
     'licenses/audio/sources.json': ROOT / 'assets/animation/audio/sources.json',
     'licenses/audio/source/kenney/License.txt': ROOT / 'assets/animation/audio/source/kenney/License.txt',
 }
-OUTPUT = ROOT / '.local/release/Volibear-0.1.0-StS2-0.107.1.zip'
+OUTPUT = ROOT / '.local/release/Volibear-0.1.6-StS2-0.114.0.zip'
 
 
 def sha(data):

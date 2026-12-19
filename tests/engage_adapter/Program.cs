@@ -243,8 +243,18 @@ internal static class Program
         }
     }
 
+    private static Task DryRunAbsorptionPolicy()
+    {
+        Check(EngageCmd.ObserveAbsorption.IsCommittedWrite(Array.Empty<object>()), "legacy two-argument DamageBlockInternal remains committed");
+        Check(EngageCmd.ObserveAbsorption.IsCommittedWrite(new object[] { 3m, false }) , "dryRun=false is committed");
+        Check(!EngageCmd.ObserveAbsorption.IsCommittedWrite(new object[] { 3m, true }), "dryRun=true is excluded from Engage absorption");
+        Check(EngageCmd.ObserveAbsorption.IsCommittedWrite(new object[] { 3m, "unrelated" }), "unknown trailing arguments do not disable legacy accounting");
+        return Task.CompletedTask;
+    }
+
     private static readonly Dictionary<string, Func<Task>> Cases = new()
     {
+        ["dry-run-absorption-policy"] = DryRunAbsorptionPolicy,
         ["skipped-actions"] = SkippedActions,
         ["shared-opportunity-original-targets"] = SharedOpportunityAndOriginalTargets,
         ["normal-enemy-phase-only"] = OnlyNormalEnemyPhaseSkips,

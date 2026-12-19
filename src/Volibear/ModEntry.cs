@@ -43,6 +43,7 @@ public static class ModEntry
 
     public static void Initialize()
     {
+        Core.PatchPlan.Begin();
         // Pinned builds are accepted directly; any other build must show the native surface this
         // mod patches is still present, then loads with an "unverified" note instead of refusing.
         Core.SupportedGameBuild.StructuralCheck = Core.NativeCompatibility.Verify;
@@ -121,8 +122,13 @@ public static class ModEntry
         }
         GD.Print("[Volibear] COMPAT_SUMMARY failures=" + failures.Count);
         if (failures.Count != 0)
+        {
+            Core.PatchPlan.Fail();
             throw new System.InvalidOperationException("[Volibear] Initialization incomplete; failed modules: " +
                 string.Join(", ", failures));
+        }
+        Core.PatchPlan.Commit();
+        GD.Print("[Volibear] PATCH_PLAN ready=true");
 #if !STS2_BETA || VOLIBEAR_DEV_PROBES
         var expectedDirectory = System.Environment.GetEnvironmentVariable("VOLIBEAR_TEST_DATA_ROOT");
         if (!string.IsNullOrEmpty(expectedDirectory))

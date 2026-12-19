@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 
 import build_assets
+import compat_config
 import dev
 import local_delivery
 import toolchain
@@ -31,8 +32,10 @@ def build(channel='pbe', game_dir=None):
         raise ValueError(f'Set {game_key} in .local/config.json or pass --game-dir.')
     game = Path(game_path).expanduser().resolve()
     manifest = PROJECT / f'Volibear.{channel}.json'
-    metadata = json.loads(manifest.read_text(encoding='utf-8-sig'))
+    profile_name, profile, metadata = compat_config.assert_consistent(channel)
     mod = metadata['id']
+    if profile['game_channel'] != ('beta' if channel == 'pbe' else 'stable'):
+        raise ValueError(f'{channel} profile {profile_name} has inconsistent game channel')
     installed = json.loads((game / 'release_info.json').read_text(encoding='utf-8-sig'))
     game_version = installed['version'].removeprefix('v')
     target_series = metadata['min_game_version'].rsplit('.', 1)[0]

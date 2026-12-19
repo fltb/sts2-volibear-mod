@@ -27,7 +27,8 @@ internal readonly record struct NativeWriteShape(int Blocks, int Hp, int BeforeD
     /// before-damage and after-HP hooks remain, i.e. the writes moved to another method.
     /// Narrow on purpose, so an unexpected body falls through to the loud shape assertion.
     /// </summary>
-    internal bool IsWriteRelocated => Blocks == 0 && Hp == 0 && BeforeDamage == 1 && AfterHp == 1;
+    internal bool IsWriteRelocated => Blocks == 0 && Hp == 0 &&
+        BeforeDamage == 1 && BeforeOsty == 0 && AfterOsty == 0 && AfterHp == 1;
 
     internal string Describe() => $"{Blocks}/{Hp}/{BeforeDamage}/{BeforeOsty}/{AfterOsty}/{AfterHp}";
 

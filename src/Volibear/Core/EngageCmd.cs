@@ -164,12 +164,26 @@ public static class EngageCmd
     }
 
     [HarmonyPatch(typeof(Creature), nameof(Creature.DamageBlockInternal))]
-    private static class ObserveAbsorption
+    internal static class ObserveAbsorption
     {
-        private static void Postfix(Creature __instance, decimal __result)
+        private static void Postfix(Creature __instance, decimal __result, object[] __args)
         {
-            if (Active.Value is { } window && Live(window) && ReferenceEquals(window.Receiver, __instance))
+            // 0.114 introduced DamageBlockInternal(decimal, ValueProp, bool dryRun).
+            // The same primitive is used during GetDamageResults simulation and during
+            // ApplyDamageResults. Simulation must never become Engage absorption or it
+            // doubles Taken, retaliations and any card that consumes the receipt. Older
+            // channels have no bool argument and remain committed by definition.
+            if (IsCommittedWrite(__args) && Active.Value is { } window && Live(window) &&
+                ReferenceEquals(window.Receiver, __instance))
                 window.Absorbed += __result;
+        }
+
+        internal static bool IsCommittedWrite(object[]? args)
+        {
+            if (args is null) return true;
+            foreach (var argument in args)
+                if (argument is bool dryRun) return !dryRun;
+            return true;
         }
     }
 
