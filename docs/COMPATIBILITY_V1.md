@@ -50,8 +50,8 @@ V1 的不兼容变化使用新版本入口，例如 `V2`。可选依赖方在所
 
 ## 已执行检查
 
-- 兼容配置、依赖归档、完整启动报告和发布包检查共 68 项 Python 测试通过。
-- `tools/compat.py verify --channel pbe --scope affected` 通过 68 项静态检查。
-- 迎战 dry-run 策略夹具通过 4 项断言。
-- PatchPlan 独立状态夹具通过 3 项断言。
+- 兼容配置、依赖归档、完整启动报告、发布包和开发交付工具检查共 71 项 Python 测试通过。
+- `tools/compat.py verify --channel pbe --scope affected` 通过 68 项兼容静态检查。
+- 迎战 dry-run 策略夹具通过 4 项断言，并已接入 `tests.test_engage_adapter`。
+- PatchPlan 和 PatchModulePlan 独立夹具通过 3 + 3 项断言，并已接入 `tests.test_patch_plan`。
 - 原生接口差异工具编译通过。当前本机没有 0.114.0 游戏程序集，生产 DLL 和真实 0.114 战斗暂未在本机运行。

@@ -12,8 +12,12 @@ try:
     from . import build_channel, compat_config
     from .runtime_platform import PLATFORMS, platform_for
 except ImportError:
-    import build_channel, compat_config
-    from runtime_platform import PLATFORMS, platform_for
+    try:
+        from tools import build_channel, compat_config
+        from tools.runtime_platform import PLATFORMS, platform_for
+    except ImportError:
+        import build_channel, compat_config
+        from runtime_platform import PLATFORMS, platform_for
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD = 'Volibear'
@@ -179,9 +183,8 @@ def deploy(game, sources=None):
     if target.exists() and record is None and any(target.iterdir()):
         raise RuntimeError('Existing unowned mod directory; refusing overwrite')
     if automatic_sources:
-        channel = channel_for_game(game)
-        sources = [ROOT / 'src/Volibear/bin/Release/net9.0/Volibear.dll',
-                   ROOT / 'src/Volibear' / f'Volibear.{channel}.json']
+        channel_for_game(game)
+        sources = list(SOURCES)
     old = record['files'] if record else {}
     for name, sha in old.items():
         p = owned_file(target, name)

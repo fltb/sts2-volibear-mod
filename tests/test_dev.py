@@ -88,7 +88,7 @@ class EnvironmentContractTests(unittest.TestCase):
     def test_manifest_matches_probe(self):
         manifest = json.loads((dev.ROOT / 'src/Volibear/Volibear.json').read_text())
         self.assertEqual(manifest['id'], 'Volibear')
-        self.assertEqual(manifest['min_game_version'], '0.107.1')
+        self.assertEqual(manifest['min_game_version'], '0.114.0')
         self.assertTrue(manifest['has_dll'])
         self.assertTrue(manifest['has_pck'])
 
@@ -104,6 +104,8 @@ class DeploymentTests(unittest.TestCase):
         (built / 'Volibear.json').write_text('{"id": "Volibear"}')
         self.sources = [built / 'Volibear.dll', built / 'Volibear.json']
         self.game = self.root / 'game'
+        self.game.mkdir()
+        (self.game / 'release_info.json').write_text(json.dumps({'version': 'v0.114.0', 'commit': 'a7b9a9c0'}))
         (self.game / 'mods').mkdir(parents=True)
         markers = mock.patch.object(dev, 'DEPLOY_MARKERS', self.root / 'markers')
         markers.start()
