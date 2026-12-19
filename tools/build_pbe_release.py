@@ -39,10 +39,10 @@ def build(channel='pbe', game_dir=None):
         raise ValueError(f'{channel} profile {profile_name} has inconsistent game channel')
     installed = json.loads((game / 'release_info.json').read_text(encoding='utf-8-sig'))
     game_version = installed['version'].removeprefix('v')
-    target_series = metadata['min_game_version'].rsplit('.', 1)[0]
-    if (channel == 'stable' and game_version != metadata['min_game_version']
-            or channel == 'pbe' and not game_version.startswith(target_series + '.')):
-        raise ValueError(f'The {channel} target cannot be built from StS2 {game_version}.')
+    try:
+        compat_config.validate_release(channel, installed['version'], installed['commit'])
+    except ValueError as error:
+        raise ValueError(f'The {channel} target cannot be built from StS2 {game_version}/{installed.get("commit")}.') from error
     data = dev.data_directory(game)
     baselib_key = 'stable_baselib_dll' if channel == 'stable' else 'baselib_dll'
     baselib = Path(settings.get(baselib_key, game / 'mods/BaseLib/BaseLib.dll')).expanduser().resolve()
