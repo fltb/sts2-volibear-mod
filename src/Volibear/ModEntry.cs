@@ -60,54 +60,53 @@ public static class ModEntry
                 text.Append(text.Length == 0 ? string.Empty : " <- ").Append(item.GetType().Name).Append(": ").Append(item.Message);
             return text.ToString();
         }
-        void Step(string name, System.Action run)
+        var modules = new System.Collections.Generic.List<Core.PatchModulePlan.Module>
         {
-            try { run(); }
-            catch (System.Exception error)
+            new("Presentation.VolibearPresentation", [], true, Presentation.VolibearPresentation.RegisterSceneConversions),
+            new("Presentation.VolibearMerchantIntegration", ["Presentation.VolibearPresentation"], true, () => Presentation.VolibearMerchantIntegration.Install()),
+            new("Content.ContentRegistry", ["Presentation.VolibearMerchantIntegration"], true, ContentRegistry.Register),
+            new("Core.EngageCmd", ["Content.ContentRegistry"], true, () => Core.EngageCmd.Install()),
+            new("Core.CardResolutionHooks", ["Core.EngageCmd"], true, () => Core.CardResolutionHooks.Install()),
+            new("Core.DomainEnemyEffects", ["Core.CardResolutionHooks"], true, () => Core.DomainEnemyEffects.Install()),
+            new("Core.DomainHopperEffects", ["Core.DomainEnemyEffects"], true, () => Core.DomainHopperEffects.Install()),
+            new("Core.BeastForms", ["Core.CardResolutionHooks"], true, () => Core.BeastForms.Install()),
+            new("Core.AttackHistory", ["Core.CardResolutionHooks"], true, () => Core.AttackHistory.Install()),
+            new("Core.TargetCosts", ["Core.CardResolutionHooks"], true, () => Core.TargetCosts.Install()),
+            new("Core.PersistentBlockHooks", ["Core.TargetCosts"], true, () => Core.PersistentBlockHooks.Install()),
+            new("Core.DomainSummonEffects", ["Core.DomainEnemyEffects"], true, () => Core.DomainSummonEffects.Install()),
+            new("Core.DomainRevivalEffects", ["Core.DomainSummonEffects"], true, () => Core.DomainRevivalEffects.Install()),
+            new("Core.DomainPassiveEffects", ["Core.DomainEnemyEffects"], true, () => Core.DomainPassiveEffects.Install()),
+            new("Core.DomainCardContributions", ["Core.DomainPassiveEffects"], true, () => Core.DomainCardContributions.Install()),
+            new("Core.DomainDampenTransactions", ["Core.DomainCardContributions"], true, () => Core.DomainDampenTransactions.Install()),
+            new("Core.DomainSteamEruptionEffects", ["Core.DomainDampenTransactions"], true, () => Core.DomainSteamEruptionEffects.Install()),
+            new("Core.DomainPlayerStatContributions", ["Core.DomainCardContributions"], true, () => Core.DomainPlayerStatContributions.Install()),
+            new("Core.DomainPlayerDebuffContributions", ["Core.DomainPlayerStatContributions"], true, () =>
+            {
+                Core.DomainPlayerDebuffContributions.StatCancellation = Core.DomainPlayerStatContributions.ShouldCancel;
+                Core.DomainPlayerDebuffContributions.Install();
+            }),
+            new("Core.DomainEnemyStatusContributions", ["Core.DomainEnemyEffects"], true, () => Core.DomainEnemyStatusContributions.Install()),
+            new("Core.DomainEnemySpecialContributions", ["Core.DomainEnemyStatusContributions"], true, () => Core.DomainEnemySpecialContributions.Install()),
+            new("Core.DomainAdditionalRevivalEffects", ["Core.DomainRevivalEffects"], true, () => Core.DomainAdditionalRevivalEffects.Install()),
+            new("Presentation.VolibearPresentationBridge", ["Core.DomainPlayerDebuffContributions"], true, () => Presentation.VolibearPresentationBridge.Install()),
+            new("Presentation.PowerPresentationDisabled", ["Presentation.VolibearPresentationBridge"], true, () => Presentation.PowerPresentationDisabled.Install()),
+            new("Presentation.PowerStackVisual", ["Presentation.PowerPresentationDisabled"], true, () => Presentation.PowerStackVisual.Install()),
+            new("Presentation.VolibearArchitectEnding", ["Content.ContentRegistry"], true, () => Presentation.VolibearArchitectEnding.Install()),
+            new("Presentation.VolibearInspectPortraits", ["Content.ContentRegistry"], true, () => Presentation.VolibearInspectPortraits.Install()),
+            new("Core.CompatibilityDiagnostics", ["Presentation.VolibearInspectPortraits"], true, InstallCompatibilityDiagnostics),
+        };
+#if STS2_BETA
+        modules.Insert(3, new("Content.VolibearEpochs", ["Content.ContentRegistry"], true, VolibearEpochs.Install));
+        modules.Insert(4, new("Content.VolibearRunStory", ["Content.VolibearEpochs"], true, VolibearRunStory.Install));
+#endif
+        var moduleFailures = Core.PatchModulePlan.Execute(modules, diagnostics,
+            (name, error) =>
             {
                 var message = "[Volibear] COMPAT_FAIL " + name + " :: " + Describe(error);
-                // Normal player logs need the failing module and shared patch target too.
-                // A missing gameplay hook must remain a visible failure, not a half-working mod.
                 GD.PushError(message);
-                if (!diagnostics)
-                    throw new System.InvalidOperationException(message, error);
-                failures.Add(name);
-                GD.Print(message);
-            }
-        }
-        Step("Presentation.VolibearPresentation", Presentation.VolibearPresentation.RegisterSceneConversions);
-        Step("Presentation.VolibearMerchantIntegration", () => Presentation.VolibearMerchantIntegration.Install());
-        Step("Content.ContentRegistry", ContentRegistry.Register);
-#if STS2_BETA
-        Step("Content.VolibearEpochs", VolibearEpochs.Install);
-        Step("Content.VolibearRunStory", VolibearRunStory.Install);
-#endif
-        Step("Core.EngageCmd", () => Core.EngageCmd.Install());
-        Step("Core.CardResolutionHooks", () => Core.CardResolutionHooks.Install());
-        Step("Core.DomainEnemyEffects", () => Core.DomainEnemyEffects.Install());
-        Step("Core.DomainHopperEffects", () => Core.DomainHopperEffects.Install());
-        Step("Core.BeastForms", () => Core.BeastForms.Install());
-        Step("Core.AttackHistory", () => Core.AttackHistory.Install());
-        Step("Core.TargetCosts", () => Core.TargetCosts.Install());
-        Step("Core.PersistentBlockHooks", () => Core.PersistentBlockHooks.Install());
-        Step("Core.DomainSummonEffects", () => Core.DomainSummonEffects.Install());
-        Step("Core.DomainRevivalEffects", () => Core.DomainRevivalEffects.Install());
-        Step("Core.DomainPassiveEffects", () => Core.DomainPassiveEffects.Install());
-        Step("Core.DomainCardContributions", () => Core.DomainCardContributions.Install());
-        Step("Core.DomainDampenTransactions", () => Core.DomainDampenTransactions.Install());
-        Step("Core.DomainSteamEruptionEffects", () => Core.DomainSteamEruptionEffects.Install());
-        Step("Core.DomainPlayerStatContributions", () => Core.DomainPlayerStatContributions.Install());
-        Core.DomainPlayerDebuffContributions.StatCancellation = Core.DomainPlayerStatContributions.ShouldCancel;
-        Step("Core.DomainPlayerDebuffContributions", () => Core.DomainPlayerDebuffContributions.Install());
-        Step("Core.DomainEnemyStatusContributions", () => Core.DomainEnemyStatusContributions.Install());
-        Step("Core.DomainEnemySpecialContributions", () => Core.DomainEnemySpecialContributions.Install());
-        Step("Core.DomainAdditionalRevivalEffects", () => Core.DomainAdditionalRevivalEffects.Install());
-        Step("Presentation.VolibearPresentationBridge", () => Presentation.VolibearPresentationBridge.Install());
-        Step("Presentation.PowerPresentationDisabled", () => Presentation.PowerPresentationDisabled.Install());
-        Step("Presentation.PowerStackVisual", () => Presentation.PowerStackVisual.Install());
-        Step("Presentation.VolibearArchitectEnding", () => Presentation.VolibearArchitectEnding.Install());
-        Step("Presentation.VolibearInspectPortraits", () => Presentation.VolibearInspectPortraits.Install());
-        Step("Core.CompatibilityDiagnostics", InstallCompatibilityDiagnostics);
+                if (diagnostics) GD.Print(message);
+            });
+        failures.AddRange(moduleFailures);
         try
         {
             Presentation.VolibearAudioBridge.EnsureBank();
