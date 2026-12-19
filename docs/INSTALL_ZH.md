@@ -21,8 +21,8 @@ Godot 编辑器或测试启动参数。
 
 ## 包内内容
 
-- `mods/Volibear/`：`Volibear.dll`、完整 `Volibear.pck`、`Volibear.json`。
-- `mods/BaseLib/`：固定官方发行包中的 `BaseLib.dll`、`BaseLib.pck`、`BaseLib.json`。
+- `mods/Volibear/`：`Volibear.dll`、完整 `Volibear.pck`、`Volibear.json` 渠道清单和 `BuildChannel.json`。
+- `mods/BaseLib/`：固定官方发行包中的 `BaseLib.dll`、`BaseLib.pck`、`BaseLib.json`、`BaseLibCompatibilityHelper.dll` 和 `BaseLibCompatibilityHelper.json`。
 - `licenses/BaseLib-LICENSE.txt`：BaseLib 原始 MIT 许可。
 - `LICENSE`、`LICENSE-ASSETS`、`LICENSING.md`：模组代码、原创资产及第三方例外的许可。
 - `licenses/audio/`：默认开放音频的作者、来源 URL、录音摘要及 Kenney 原始许可。
@@ -41,8 +41,8 @@ Godot 编辑器或测试启动参数。
    Windows 可用 `Get-FileHash .\mods\Volibear\Volibear.dll -Algorithm SHA256`，其余文件同理。
 3. 检查游戏目录下的 `mods/Volibear`。已有同名目录、文件、符号链接或目录联接而无法证明归属时，
    不覆盖或合并。旧版自有安装也先使用**当时的旧包清单和旧哈希**卸载，不用新包清单认领旧文件。
-4. 检查 `mods/BaseLib`。若不存在，复制本包整个 `mods/BaseLib` 目录。若已存在，只有三个文件
-   均与本包清单哈希一致、版本确为 3.4.7 且没有重定向时才能原样复用；不替换或删除不一致的
+4. 检查 `mods/BaseLib`。若不存在，复制本包整个 `mods/BaseLib` 目录。若已存在，只有五个依赖文件
+   均与本包清单哈希一致、版本确为 3.4.8 且没有重定向时才能原样复用；不替换或删除不一致的
    既有 BaseLib，因为其他 Mod 也可能依赖它。
 5. 在 `mods/Volibear` 不存在时，复制本包该目录到游戏的 `mods` 下。不要把完整包根目录、
    `PACKAGE.json` 或说明文档复制进 `mods`，避免被游戏误识别为 Mod 清单。保留其他 Mod 目录。

@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools.runtime_test import fixture_runtime
 CASES = {
+    'dry-run-absorption-policy': 4,
     'skipped-actions': 8,
     'shared-opportunity-original-targets': 6,
     'normal-enemy-phase-only': 6,

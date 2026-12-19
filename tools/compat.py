@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +35,7 @@ def inspect(channel: str, game_dir: Path | None) -> dict:
         "mod_version": manifest["version"],
         "min_game_version": profile["min_game_version"],
         "base_lib_version": profile["base_lib_version"],
+        "compile_constants": profile["compile_constants"],
         "game": None,
         "checks": {"metadata": True},
     }
@@ -49,18 +51,24 @@ def inspect(channel: str, game_dir: Path | None) -> dict:
     version = str(release.get("version", "")).removeprefix("v")
     commit = release.get("commit")
     result["game"] = {"version": version, "commit": commit, "data": str(data)}
-    if channel == "stable":
-        accepted = version == profile["min_game_version"]
-    else:
-        accepted = version == profile["min_game_version"] or version.startswith(profile["min_game_version"].rsplit(".", 1)[0] + ".")
-    result["checks"]["game"] = accepted
-    if not accepted:
-        raise ValueError(f"{channel} target is {version}, expected {profile['min_game_version']}")
-    base = game / "mods" / "BaseLib" / "BaseLib.dll"
-    result["checks"]["baselib"] = base.is_file()
-    result["baselib"] = str(base)
-    if not base.is_file():
-        raise ValueError(f"missing BaseLib.dll: {base}")
+    compat_config.validate_release(channel, version, commit)
+    result["checks"]["game"] = True
+    base_dir = game / "mods" / "BaseLib"
+    base = base_dir / "BaseLib.dll"
+    helper = base_dir / "BaseLibCompatibilityHelper.dll"
+    manifest_path = base_dir / "BaseLib.json"
+    helper_manifest = base_dir / "BaseLibCompatibilityHelper.json"
+    result["baselib"] = {"path": str(base), "version": None, "helper": str(helper)}
+    if not all(path.is_file() for path in (base, helper, manifest_path, helper_manifest)):
+        raise ValueError(f"incomplete BaseLib 3.4.8 installation under {base_dir}")
+    base_manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    helper_info = json.loads(helper_manifest.read_text(encoding="utf-8-sig"))
+    if base_manifest.get("id") != "BaseLib" or base_manifest.get("version") != "v" + profile["base_lib_version"]:
+        raise ValueError(f"BaseLib manifest mismatch: {base_manifest}")
+    if helper_info.get("version") != "v" + profile["base_lib_version"]:
+        raise ValueError(f"BaseLib compatibility helper mismatch: {helper_info}")
+    result["baselib"]["version"] = base_manifest["version"]
+    result["checks"]["baselib"] = True
     return result
 
 
@@ -86,7 +94,18 @@ def main(argv: list[str] | None = None) -> int:
                 if completed.returncode:
                     raise RuntimeError("affected compatibility tests failed")
             else:
-                report["tests"] = "requires native release gate"
+                if args.game_dir is None or report.get("game") is None:
+                    raise RuntimeError("release scope requires --game-dir and the installed target")
+                env = dict(os.environ)
+                env["VOLIBEAR_GAME_VERSION"] = "v" + report["game"]["version"]
+                env["VOLIBEAR_GAME_COMMIT"] = report["game"]["commit"]
+                command = [sys.executable, str(ROOT / "tools/pbe_verify.py"),
+                           "--game-dir", str(args.game_dir.expanduser().resolve()),
+                           "--full", "--test-output", "minimal"]
+                completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, env=env)
+                report["tests"] = {"exit": completed.returncode, "stdout": completed.stdout[-4000:], "stderr": completed.stderr[-4000:]}
+                if completed.returncode:
+                    raise RuntimeError("native release gate failed")
         print(json.dumps(report, ensure_ascii=False, indent=2))
         if args.json:
             args.json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

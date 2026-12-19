@@ -1,5 +1,7 @@
 # 本地构建、完整验收与打包
 
+> 当前交付基线为 Mod 0.1.6、稳定版 0.111.1 / cc1f9462、PBE 0.114.0 / a7b9a9c0 和 BaseLib 3.4.8。旧版本数字只在明确标注为历史的证据中有效。渠道配置以 `compat/profiles.json` 和 `tools/compat.py` 为准。
+
 从 PR #1 的当前源码开始，在仓库根目录运行 `tools/local_delivery.py`。
 需要交给本地 Agent 时直接使用 [LOCAL_AGENT_TASK.md](LOCAL_AGENT_TASK.md)。
 交付范围由 [RELEASE_PLAN.md](RELEASE_PLAN.md) 定义。

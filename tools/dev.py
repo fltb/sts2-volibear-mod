@@ -9,14 +9,16 @@ import subprocess
 import sys
 
 try:
+    from . import build_channel, compat_config
     from .runtime_platform import PLATFORMS, platform_for
 except ImportError:
+    import build_channel, compat_config
     from runtime_platform import PLATFORMS, platform_for
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD = 'Volibear'
-GAME_VERSION = os.environ.get('VOLIBEAR_GAME_VERSION', 'v0.107.1')
-GAME_COMMIT = os.environ.get('VOLIBEAR_GAME_COMMIT', '59260271')
+GAME_VERSION = os.environ.get('VOLIBEAR_GAME_VERSION')
+GAME_COMMIT = os.environ.get('VOLIBEAR_GAME_COMMIT')
 DEPLOY_MARKERS = ROOT / '.local/deploy'
 SOURCES = [ROOT / 'src/Volibear/bin/Release/net9.0/Volibear.dll',
            ROOT / 'src/Volibear/Volibear.json']
@@ -43,13 +45,41 @@ def game_executable(game):
     return platform_for().executable(game)
 
 
-def validate_game(game):
+def channel_for_game(game):
     release = game / 'release_info.json'
     if not release.is_file():
         raise RuntimeError('Missing installed-game release_info.json: ' + str(game))
     info = json.loads(release.read_text(encoding='utf-8-sig'))
-    if (info.get('version'), info.get('commit')) != (GAME_VERSION, GAME_COMMIT):
-        raise RuntimeError('Game version mismatch; deployment refused: ' + str(info))
+    version = str(info.get('version', '')).removeprefix('v')
+    for channel in ('stable', 'pbe'):
+        try:
+            compat_config.validate_release(channel, info.get('version', ''), info.get('commit', ''))
+            return channel
+        except ValueError:
+            continue
+    raise RuntimeError('Unsupported installed-game version or commit; delivery refused: ' + str(info))
+
+
+def validate_game(game, channel=None):
+    release = game / 'release_info.json'
+    if not release.is_file():
+        raise RuntimeError('Missing installed-game release_info.json: ' + str(game))
+    info = json.loads(release.read_text(encoding='utf-8-sig'))
+    if channel is None:
+        expected_version = GAME_VERSION or 'v0.107.1'
+        expected_commit = GAME_COMMIT or '59260271'
+        if (info.get('version'), info.get('commit')) != (expected_version, expected_commit):
+            raise RuntimeError('Game version mismatch; deployment refused: ' + str(info))
+    else:
+        profile_name, profile = compat_config.profile_for(channel)
+        try:
+            compat_config.validate_release(channel, info.get('version', ''), info.get('commit', ''))
+        except ValueError as error:
+            raise RuntimeError(f'Game version mismatch for {channel}/{profile_name}; deployment refused: {info}') from error
+    if GAME_VERSION and info.get('version') != GAME_VERSION:
+        raise RuntimeError('VOLIBEAR_GAME_VERSION conflicts with installed game: ' + str(info))
+    if GAME_COMMIT and info.get('commit') != GAME_COMMIT:
+        raise RuntimeError('VOLIBEAR_GAME_COMMIT conflicts with installed game: ' + str(info))
     data = data_directory(game)
     for name in ('sts2.dll', 'GodotSharp.dll', '0Harmony.dll'):
         if not (data / name).is_file():
@@ -64,24 +94,37 @@ def call(args, *, env=None):
     subprocess.run([str(x) for x in args], cwd=ROOT, env=env, check=True)
 
 
-def build_mod(settings, *, fresh=False):
+def build_mod(settings, *, fresh=False, channel=None):
     try:
         from . import toolchain
     except ImportError:
         import toolchain
     game = Path(settings['game_dir']).expanduser().resolve()
-    data = validate_game(game)
+    channel = channel or settings.get('compat_channel') or channel_for_game(game)
+    data = validate_game(game, channel)
+    profile_name, profile = compat_config.profile_for(channel)
+    baselib = ROOT / '.local/dependencies' / f"BaseLib-{profile['base_lib_version']}" / 'BaseLib.dll'
+    if not baselib.is_file():
+        raise RuntimeError(f'Missing cached BaseLib for {profile_name}: {baselib}')
     sdk = toolchain.executable(settings['dotnet'], '.NET')
     project = ROOT / 'src/Volibear/Volibear.csproj'
     assets = ROOT / 'src/Volibear/obj/project.assets.json'
-    command = [sdk, 'build', project, '-c', 'Release', '-p:Sts2DataDir=' + str(data)]
+    command = [sdk, 'build', project, '-c', 'Release',
+               '-p:GameChannel=' + profile['game_channel'],
+               '-p:CompatProfile=' + profile_name,
+               '-p:IncludeDevProbes=false',
+               '-p:BaseLibPath=' + str(baselib),
+               '-p:Sts2DataDir=' + str(data)]
     if fresh:
         # Delivery compiles every current source before tests inspect the resulting DLL.
         command.append('--no-incremental')
     elif assets.is_file() and assets.stat().st_mtime >= project.stat().st_mtime:
         command.append('--no-restore')
     call(command, env=toolchain.dotnet_environment(sdk))
-    return ROOT / 'src/Volibear/bin/Release/net9.0/Volibear.dll'
+    release = json.loads((game / 'release_info.json').read_text(encoding='utf-8-sig'))
+    output = ROOT / 'src/Volibear/bin/Release/net9.0'
+    build_channel.write(output / 'BuildChannel.json', channel, release['version'], release['commit'])
+    return output / 'Volibear.dll'
 
 
 def digest(path):
@@ -94,7 +137,7 @@ def ownership_marker():
 
 
 def owned_file(target, name):
-    if name not in (MOD + '.dll', MOD + '.json', MOD + '.pck'):
+    if name not in (MOD + '.dll', MOD + '.json', MOD + '.pck', 'BuildChannel.json'):
         raise RuntimeError('Unexpected owned file name: ' + str(name))
     path = target / name
     if path.is_symlink() or is_junction(path) or path.resolve() != target.resolve() / name:
@@ -130,10 +173,15 @@ def deploy(game, sources=None):
     if target.is_symlink() or target.resolve() != expected:
         raise RuntimeError('Unexpected deployment target')
     production = sources is None
-    sources = list(SOURCES if sources is None else sources)
+    automatic_sources = sources is None
+    sources = [] if sources is None else list(sources)
     record = deployment_record(expected)
     if target.exists() and record is None and any(target.iterdir()):
         raise RuntimeError('Existing unowned mod directory; refusing overwrite')
+    if automatic_sources:
+        channel = channel_for_game(game)
+        sources = [ROOT / 'src/Volibear/bin/Release/net9.0/Volibear.dll',
+                   ROOT / 'src/Volibear' / f'Volibear.{channel}.json']
     old = record['files'] if record else {}
     for name, sha in old.items():
         p = owned_file(target, name)
@@ -142,7 +190,8 @@ def deploy(game, sources=None):
     for src in sources:
         if not src.is_file():
             raise RuntimeError('Build first: ' + str(src))
-    payload = {src.name: src for src in sources}
+    payload = {(MOD + '.json' if src.name in (f'{MOD}.stable.json', f'{MOD}.pbe.json') else src.name): src
+               for src in sources}
     manifest = json.loads(payload[MOD + '.json'].read_text(encoding='utf-8'))
     if production:
         pack = ROOT / '.local/packs/Volibear.pck'

@@ -1,11 +1,12 @@
 # 正式版和 PBE 通道工作流
 
+> 当前交付基线为 Mod 0.1.6、稳定版 0.111.1 / cc1f9462、PBE 0.114.0 / a7b9a9c0 和 BaseLib 3.4.8。渠道版本、提交号和编译常量以 `compat/profiles.json` 为准。
+
 两个本地构建目标为正式版 v0.111.1（`GameChannel=stable`）和 PBE v0.114.0（`GameChannel=beta`）。
 为每个通道保留一份独立游戏副本，编译时分别指定 `Sts2DataDir` 和 `BaseLibPath`。
 使用 `python tools/build_pbe_release.py --channel stable` 或 `--channel pbe` 打包。
 
-实机验证时，在对应游戏副本下安装 BaseLib 3.4.8、通道清单（复制为 `Volibear.json`）、
-PCK，以及使用该通道的 `GameChannel` 和 `IncludeDevProbes=true` 编译的测试 DLL。
+实机验证时，在对应游戏副本下安装 BaseLib 3.4.8 五文件包、对应的 `Volibear.stable.json` 或 `Volibear.pbe.json`（部署时使用渠道清单文件名 `Volibear.json`）和 `BuildChannel.json`，再安装 PCK。生产 DLL 由 profile 自动使用对应的 `GameChannel`、`CompatProfile` 和 `IncludeDevProbes=false` 编译。需要探针时单独编译带 `IncludeDevProbes=true` 的验收 DLL。
 从该副本的 `release_info.json` 读取 `version` 和 `commit`，分别设置环境变量，再运行：
 
 ```sh

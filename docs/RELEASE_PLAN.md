@@ -1,5 +1,7 @@
 # 完整可玩 Mod：当前交付与开发约定
 
+> 当前交付基线为 Mod 0.1.6、稳定版 0.111.1 / cc1f9462、PBE 0.114.0 / a7b9a9c0 和 BaseLib 3.4.8。旧版本数字只在明确标注为历史的证据中有效。
+
 更新：2026-11-01。适用于 PR #1 `codex/mode7-completion`。
 本页是当前开发范围；`PHASE_ONE.md`、`OVERNIGHT_PLAN.md` 中的早期切片、单人限定和阶段指令
 保留作历史，不再决定本次范围。具体生产改动见 [IMPLEMENTATION_TODO.md](IMPLEMENTATION_TODO.md)，

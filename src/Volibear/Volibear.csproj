@@ -14,8 +14,18 @@
          with a lock-file error that hides the real cause. -->
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
+  <!-- CompatProfile is the generated profile name from compat/profiles.json. GameChannel
+       remains as a backwards-compatible command-line alias for local callers. -->
+  <PropertyGroup Condition="'$(CompatProfile)' == 'api111'">
+    <Version>0.1.6</Version>
+    <DefineConstants>$(DefineConstants);STS2_BETA</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(CompatProfile)' == 'api114'">
+    <Version>0.1.6</Version>
+    <DefineConstants>$(DefineConstants);STS2_BETA;STS2_0_113</DefineConstants>
+  </PropertyGroup>
   <!-- Both current channels share the API introduced by the former 0.111 PBE (STS2_BETA).
-       STS2_0_113 selects interfaces and patch targets that changed in the 0.113 series. -->
+       STS2_0_113 selects interfaces and patch targets that changed in the 0.114 series. -->
   <PropertyGroup Condition="'$(GameChannel)' == 'stable' or '$(GameChannel)' == 'beta'">
     <Version>0.1.6</Version>
     <DefineConstants>$(DefineConstants);STS2_BETA</DefineConstants>

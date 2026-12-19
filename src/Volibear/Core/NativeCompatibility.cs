@@ -93,9 +93,39 @@ public static class NativeCompatibility
                 if (!HasMember(found, member)) missing.Add(type + "." + member);
         }
         CheckOverrides(mod, missing);
+        CheckKnownSignatures(missing);
         if (missing.Count == 0) return;
         throw new InvalidOperationException(string.Join("; ", missing.Take(24)) +
             (missing.Count > 24 ? $"; +{missing.Count - 24} more" : string.Empty));
+    }
+
+    private static void CheckKnownSignatures(List<string> missing)
+    {
+        var creature = Resolve("Creature");
+        var command = Resolve("CreatureCmd");
+        if (creature is null || command is null) return;
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+        var block = creature.GetMethods(flags).Where(method => method.Name == "DamageBlockInternal").ToArray();
+        if (!block.Any(method => method.ReturnType == typeof(decimal) &&
+            method.GetParameters() is var parameters &&
+            (parameters.Length == 2 || parameters.Length == 3) &&
+            parameters[0].ParameterType == typeof(decimal) &&
+            parameters[1].ParameterType.Name == "ValueProp" &&
+            (parameters.Length == 2 || parameters[2].ParameterType == typeof(bool))))
+            missing.Add("Creature.DamageBlockInternal(decimal,ValueProp[,bool]) signature");
+        var hp = creature.GetMethods(flags).Where(method => method.Name == "LoseHpInternal").ToArray();
+        if (!hp.Any(method => method.GetParameters() is var parameters && parameters.Length == 2 &&
+            parameters[0].ParameterType == typeof(decimal) &&
+            (parameters[1].ParameterType == typeof(bool) || parameters[1].ParameterType.Name == "ValueProp") &&
+            (method.ReturnType.Name == "HpLossResult" || method.ReturnType.Name == "DamageResult")))
+            missing.Add("Creature.LoseHpInternal(decimal,bool|ValueProp) return shape");
+        var damage = command.GetMethods(flags).Where(method => method.Name == "Damage").ToArray();
+        if (!damage.Any(method => method.ReturnType.IsGenericType &&
+            method.ReturnType.GetGenericTypeDefinition().FullName == "System.Threading.Tasks.Task`1" &&
+            method.GetParameters().Length is 7 or 8 &&
+            method.GetParameters().ElementAtOrDefault(1)?.ParameterType.IsGenericType == true &&
+            method.GetParameters()[1].ParameterType.GetGenericTypeDefinition().FullName == "System.Collections.Generic.IEnumerable`1"))
+            missing.Add("CreatureCmd.Damage awaited target-list signature");
     }
 
     private static void CheckOverrides(Assembly mod, List<string> missing)

@@ -32,12 +32,12 @@ public static class ModEntry
     {
         try
         {
-            Core.PatchCompatibilitySnapshot.Capture(typeof(ModEntry).Assembly).WriteTo(line => GD.Print(line));
+            Core.PatchCompatibilitySnapshot.Capture(typeof(ModEntry).Assembly,
+                [Core.DomainSteamEruptionEffects.DamageBindingCapability]).WriteTo(line => GD.Print(line));
         }
         catch (System.Exception error)
         {
-            // A failed read-only report must not become a new game-loading dependency.
-            GD.PushWarning("[Volibear] COMPAT_SCAN_ERROR " + error);
+            throw new System.InvalidOperationException("[Volibear] COMPAT_SCAN_ERROR installation failed.", error);
         }
     }
 
@@ -95,8 +95,8 @@ public static class ModEntry
         Step("Core.DomainPassiveEffects", () => Core.DomainPassiveEffects.Install());
         Step("Core.DomainCardContributions", () => Core.DomainCardContributions.Install());
         Step("Core.DomainDampenTransactions", () => Core.DomainDampenTransactions.Install());
+        Step("Core.DomainSteamEruptionEffects", () => Core.DomainSteamEruptionEffects.Install());
         Step("Core.DomainPlayerStatContributions", () => Core.DomainPlayerStatContributions.Install());
-        Core.DomainPlayerDebuffContributions.StatCancellation = Core.DomainPlayerStatContributions.ShouldCancel;
         Core.DomainPlayerDebuffContributions.StatCancellation = Core.DomainPlayerStatContributions.ShouldCancel;
         Step("Core.DomainPlayerDebuffContributions", () => Core.DomainPlayerDebuffContributions.Install());
         Step("Core.DomainEnemyStatusContributions", () => Core.DomainEnemyStatusContributions.Install());
@@ -127,8 +127,6 @@ public static class ModEntry
             throw new System.InvalidOperationException("[Volibear] Initialization incomplete; failed modules: " +
                 string.Join(", ", failures));
         }
-        Core.PatchPlan.Commit();
-        GD.Print("[Volibear] PATCH_PLAN ready=true");
 #if !STS2_BETA || VOLIBEAR_DEV_PROBES
         var expectedDirectory = System.Environment.GetEnvironmentVariable("VOLIBEAR_TEST_DATA_ROOT");
         if (!string.IsNullOrEmpty(expectedDirectory))
@@ -339,6 +337,8 @@ public static class ModEntry
             }
         }
 #endif
+        Core.PatchPlan.Commit();
+        GD.Print("[Volibear] PATCH_PLAN ready=true");
         var version = typeof(ModEntry).Assembly.GetName().Version?.ToString(3) ?? "unknown";
         GD.Print($"[Volibear] LOAD_OK version={version} target={Core.SupportedGameBuild.TargetLabel} {Core.SupportedGameBuild.LastCheckSummary}");
     }

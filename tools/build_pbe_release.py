@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 
 import build_assets
+import build_channel
 import compat_config
 import dev
 import local_delivery
@@ -61,10 +62,11 @@ def build(channel='pbe', game_dir=None):
     with tempfile.TemporaryDirectory(dir=output, prefix='.build-', ignore_cleanup_errors=True) as temporary:
         stage = Path(temporary)
         subprocess.run([tools['dotnet'], 'build', str(PROJECT / 'Volibear.csproj'), '-c', 'Release',
-                        f'-p:GameChannel={game_channel}', '-p:IncludeDevProbes=false', f'-p:Sts2DataDir={data}',
+                        f'-p:GameChannel={game_channel}', f'-p:CompatProfile={profile_name}', '-p:IncludeDevProbes=false', f'-p:Sts2DataDir={data}',
                         f'-p:BaseLibPath={baselib}', '-o', str(stage / 'bin'),
                         '--artifacts-path', str(stage / 'compile'), '--nologo'],
                        cwd=ROOT, env=env, check=True)
+        build_channel.write(stage / 'bin' / 'BuildChannel.json', game_channel, installed['version'], installed['commit'])
         archives = []
         for profile, label in PROFILES.items():
             pack = ROOT / '.local/packs' / channel / profile / f'{mod}.pck'
@@ -72,6 +74,7 @@ def build(channel='pbe', game_dir=None):
             archive = stage / f'{stem}-{label}.zip'
             with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as out:
                 out.write(stage / 'bin' / f'{mod}.dll', f'{mod}/{mod}.dll')
+                out.write(stage / 'bin' / 'BuildChannel.json', f'{mod}/BuildChannel.json')
                 out.write(pack, f'{mod}/{mod}.pck')
                 out.write(manifest, f'{mod}/{mod}.json')
             archives.append(archive)

@@ -5,12 +5,14 @@
     "api111": {
       "game_channel": "stable",
       "min_game_version": "0.111.1",
+      "game_commit": "cc1f9462",
       "base_lib_version": "3.4.8",
       "compile_constants": ["STS2_BETA"]
     },
     "api114": {
       "game_channel": "beta",
       "min_game_version": "0.114.0",
+      "game_commit": "a7b9a9c0",
       "base_lib_version": "3.4.8",
       "compile_constants": ["STS2_BETA", "STS2_0_113"]
     }

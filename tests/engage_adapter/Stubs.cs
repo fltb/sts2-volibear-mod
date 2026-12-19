@@ -33,8 +33,14 @@ internal static class NativeHooks
     }
     internal static void FinishStart(object? observation, bool runOriginal) =>
         Patch("ObserveActionStart").GetMethod("Postfix", Flags)?.Invoke(null, [runOriginal, observation]);
-    internal static void Absorbed(Creature receiver, decimal amount) =>
-        Patch("ObserveAbsorption").GetMethod("Postfix", Flags)!.Invoke(null, [receiver, amount]);
+    internal static void Absorbed(Creature receiver, decimal amount)
+    {
+        var postfix = Patch("ObserveAbsorption").GetMethod("Postfix", Flags)!;
+        var args = postfix.GetParameters().Length == 2
+            ? new object?[] { receiver, amount }
+            : new object?[] { receiver, amount, Array.Empty<object>() };
+        postfix.Invoke(null, args);
+    }
     internal static bool AllowTakeTurn(Creature creature)
     {
         object?[] args = [creature, null];

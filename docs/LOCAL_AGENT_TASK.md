@@ -1,5 +1,7 @@
 # 本地 Agent 任务：构建、实机验收并生成完整安装包
 
+> 当前交付基线为 Mod 0.1.6、稳定版 0.111.1 / cc1f9462、PBE 0.114.0 / a7b9a9c0 和 BaseLib 3.4.8。本文中的旧分支名和旧版本只描述历史任务记录，实际构建使用 `compat/profiles.json`。
+
 目标仓库：[fltb/sts2-volibear-mod](https://github.com/fltb/sts2-volibear-mod)，
 当前工作分支 `codex/mode7-completion`，对应 [PR #1](https://github.com/fltb/sts2-volibear-mod/pull/1)。
 要求是完整可玩的 Mod，范围见 [RELEASE_PLAN.md](RELEASE_PLAN.md)。

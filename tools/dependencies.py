@@ -71,7 +71,7 @@ def acquire():
     return selected
 
 
-def install(selected, game=None):
+def install(selected, game=None, channel=None):
     if game is None:
         from dev import config, validate_game
         game = Path(config()['game_dir']).expanduser().resolve()
@@ -81,7 +81,7 @@ def install(selected, game=None):
         except ImportError:
             from dev import validate_game
         game = Path(game).expanduser().resolve()
-    validate_game(game)
+    validate_game(game, channel=channel)
     target = game / 'mods' / 'BaseLib'
     if target.is_symlink() or target.resolve() != target:
         raise RuntimeError('Refusing redirected dependency install target')

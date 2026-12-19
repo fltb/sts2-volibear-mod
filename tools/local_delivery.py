@@ -20,9 +20,9 @@ import tempfile
 import venv
 
 try:
-    from tools import audio_profiles, build_assets, dependencies, dev, native_python, overlay_cleanup, release_budget, release_package, toolchain
+    from tools import audio_profiles, build_assets, compat_config, dependencies, dev, native_python, overlay_cleanup, release_budget, release_package, toolchain
 except ModuleNotFoundError:
-    import audio_profiles, build_assets, dependencies, dev, native_python, overlay_cleanup, release_budget, release_package, toolchain
+    import audio_profiles, build_assets, compat_config, dependencies, dev, native_python, overlay_cleanup, release_budget, release_package, toolchain
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / '.local/config.json'
@@ -78,7 +78,10 @@ def preflight(args):
         if not settings.get('game_dir'):
             raise ValueError('Supply --game-dir pointing at the installed game; --resources-only is PCK-only')
         settings['game_dir'] = str(Path(settings['game_dir']).expanduser().resolve())
-        dev.validate_game(Path(settings['game_dir']))
+        channel = dev.channel_for_game(Path(settings['game_dir']))
+        compat_config.assert_consistent(channel)
+        settings['compat_channel'] = channel
+        dev.validate_game(Path(settings['game_dir']), channel)
     if args.verify_native:
         allowed_displays = ('background',) if os.name == 'nt' else ('xvfb', 'window')
         if args.display not in allowed_displays:
@@ -99,7 +102,8 @@ def preflight(args):
     if args.resources_only:
         print('Scope: resource PCK only; installed-game behavior and complete installation are outside this run.', flush=True)
     else:
-        print('Game: 0.107.1 / 59260271; required installed assemblies and executable present.', flush=True)
+        info = json.loads((Path(settings['game_dir']) / 'release_info.json').read_text(encoding='utf-8-sig'))
+        print(f"Game: {info.get('version')} / {info.get('commit')}; channel={settings.get('compat_channel')}; required installed assemblies and executable present.", flush=True)
     return settings
 
 
@@ -402,8 +406,10 @@ def _deliver(args):
         print('RESOURCE DELIVERY: ' + str(pack) + '; no installer produced.', flush=True)
         return pack
 
+    channel = settings.get('compat_channel') or dev.channel_for_game(Path(settings['game_dir']))
+    profile_name, profile, metadata = compat_config.assert_consistent(channel)
     with phase(args, 'build'):
-        dll = dev.build_mod(settings, fresh=True)
+        dll = dev.build_mod(settings, fresh=True, channel=channel)
     # The native-metadata harness reads this newly rebuilt DLL. Run the full regression
     # only once, after compilation; a failing stage cannot continue to packaging.
     regression = [python, ROOT / 'tools/regression.py', '--require-native', '--jobs', '6']
@@ -426,8 +432,10 @@ def _deliver(args):
     if args.verify_native:
         game = Path(settings['game_dir'])
         with phase(args, 'deploy'):
-            dependencies.install(selected, game=game)
-            dev.deploy(game, [dll, ROOT / 'src/Volibear/Volibear.json', pack])
+            dependencies.install(selected, game=game, channel=channel)
+            manifest = ROOT / 'src/Volibear' / f'Volibear.{channel}.json'
+            channel_file = dll.with_name('BuildChannel.json')
+            dev.deploy(game, [dll, manifest, pack, channel_file])
         # Only Windows private desktops have no shared override.cfg writer.
         if _parallel_native_enabled(args):
             args._active_items = ('A2', 'A3', 'A4', 'A5', 'A6', 'A7')
@@ -444,14 +452,18 @@ def _deliver(args):
                 with phase(args, 'multiplayer'):
                     run(multiplayer_command(args, host_python), native_env)
                 mark(args, 'A6')
+    game_version = json.loads((Path(settings['game_dir']) / 'release_info.json').read_text(encoding='utf-8-sig'))['version'].removeprefix('v')
     output = args.output or (ROOT / '.local/release' /
-                            ('Volibear-0.1.0-StS2-0.107.1'
+                            (f"Volibear-{metadata['version']}-StS2-{game_version}"
                              + ('-riot_en-private' if args.audio_profile == 'riot_en' else '') + '.zip'))
     if args.verify_release:
         args._active_items = ('A9',)
     with phase(args, 'package'):
-        result = release_package.package(dll, pack, ROOT / 'src/Volibear/Volibear.json',
-                                         ROOT / '.local/dependencies/BaseLib.3.4.7.zip',
+        release_package.GAME_VERSION = game_version
+        release_package.GAME_BUILD = json.loads((Path(settings['game_dir']) / 'release_info.json').read_text(encoding='utf-8-sig'))['commit']
+        manifest = ROOT / 'src/Volibear' / f'Volibear.{channel}.json'
+        result = release_package.package(dll, pack, manifest,
+                                         ROOT / '.local/dependencies' / dependencies.ARCHIVE,
                                          ROOT / 'licenses/BaseLib-LICENSE.txt', ROOT / 'docs/INSTALL_ZH.md',
                                          output, audio_profile=args.audio_profile)
     if args.verify_release:

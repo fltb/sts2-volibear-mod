@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using Volibear.Core;
 
@@ -17,8 +16,7 @@ public static class V1
     /// </summary>
     public static bool HasPersonalDomain(Creature player) =>
         PatchPlan.Ready && player is { IsPlayer: true, IsAlive: true } &&
-        player.CombatState is { } combat &&
-        combat.ContainsCreature(player) &&
+        DomainEnemyEffects.ProtectsPlayer(player) &&
         DomainPower.IsActive(player);
 
     /// <summary>

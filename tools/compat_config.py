@@ -34,6 +34,18 @@ def manifest(channel: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def validate_release(channel: str, version: str, commit: str) -> None:
+    _, profile = profile_for(channel)
+    normalized = str(version).removeprefix("v")
+    expected = profile["min_game_version"]
+    accepted_version = normalized == expected if channel == "stable" else normalized == expected or normalized.startswith(expected.rsplit(".", 1)[0] + ".")
+    if not accepted_version or commit != profile["game_commit"]:
+        raise ValueError(
+            f"{channel} game mismatch: version={normalized} commit={commit}; "
+            f"expected version={expected} commit={profile['game_commit']}"
+        )
+
+
 def assert_consistent(channel: str) -> tuple[str, dict, dict]:
     profile_name, profile = profile_for(channel)
     selected = manifest(channel)
@@ -46,6 +58,8 @@ def assert_consistent(channel: str) -> tuple[str, dict, dict]:
             f"{channel} minimum game mismatch: manifest={selected.get('min_game_version')} "
             f"profile={profile.get('min_game_version')}"
         )
+    if not profile.get("compile_constants") or "STS2_BETA" not in profile["compile_constants"]:
+        raise ValueError(f"{channel} profile has no valid compile constants")
     if selected.get("dependencies", [{}])[0].get("min_version") != profile.get("base_lib_version"):
         raise ValueError(
             f"{channel} BaseLib mismatch: manifest={selected.get('dependencies', [{}])[0].get('min_version')} "

@@ -21,7 +21,7 @@ GAME_BUILD = os.environ.get('VOLIBEAR_PACKAGE_GAME_BUILD', 'a7b9a9c0')
 CHANNEL_JSON = os.environ.get('VOLIBEAR_PACKAGE_CHANNEL_JSON')
 PRODUCER = 'volibear-release-package-v1'
 LICENSE_SHA256 = '1847e0e0698142ed4347c1441a9fa81c8fbddd44b1d8bbcd5e3647f991759d7f'
-MOD_FILES = ('Volibear.dll', 'Volibear.pck', 'Volibear.json')
+MOD_FILES = ('Volibear.dll', 'Volibear.pck', 'Volibear.json', 'BuildChannel.json')
 DISTRIBUTION_NOTICES = {
     'LICENSE': ROOT / 'LICENSE',
     'LICENSE-ASSETS': ROOT / 'LICENSE-ASSETS',
@@ -107,12 +107,24 @@ def package(dll, pck, mod_manifest, archive, license_file, instructions, output,
         raise ValueError('Unknown audio profile: ' + str(audio_profile))
     if audio_profile == 'riot_en' and not Path(output).resolve().is_relative_to((ROOT / '.local').resolve()):
         raise ValueError('Private Riot package must remain beneath ignored .local/')
-    if any(Path(path).name != name for name, path in zip(MOD_FILES, (dll, pck, mod_manifest))):
+    if Path(dll).name != 'Volibear.dll' or Path(pck).name != 'Volibear.pck' or \
+            Path(mod_manifest).name not in ('Volibear.json', 'Volibear.stable.json', 'Volibear.pbe.json'):
         raise ValueError('Input artifact filename mismatch; no renamed game/development files')
-    payload = {f'mods/Volibear/{name}': read_file(path)
-               for name, path in zip(MOD_FILES, (dll, pck, mod_manifest))}
-    if CHANNEL_JSON:
-        payload['mods/Volibear/BuildChannel.json'] = read_file(CHANNEL_JSON)
+    payload = {
+        'mods/Volibear/Volibear.dll': read_file(dll),
+        'mods/Volibear/Volibear.pck': read_file(pck),
+        'mods/Volibear/Volibear.json': read_file(mod_manifest),
+    }
+    channel_path = Path(CHANNEL_JSON) if CHANNEL_JSON else None
+    if channel_path is not None:
+        payload['mods/Volibear/BuildChannel.json'] = read_file(channel_path)
+    else:
+        channel = 'stable' if GAME_VERSION.startswith('0.111.') else 'pbe'
+        payload['mods/Volibear/BuildChannel.json'] = json.dumps({
+            'channel': channel,
+            'game_version': 'v' + GAME_VERSION.removeprefix('v'),
+            'game_commit': GAME_BUILD,
+        }, ensure_ascii=False, indent=2).encode('utf-8')
     info = manifest(payload['mods/Volibear/Volibear.json'], 'Volibear')
     payload.update(dependency_files(archive, license_file))
     payload['INSTALL_ZH.md'] = read_file(instructions)
