@@ -165,7 +165,11 @@ internal static class EngageContractProbe
             // LeafSlimeS's CannotRepeat transition after TACKLE must produce GOOP.
             SelectNativeTackle(target);
             await CreatureCmd.SetCurrentHp(receiver, 80m);
-            if (receiver.Block != 0) throw new InvalidOperationException("Native player turn did not clear block");
+            if (receiver.Block != 0)
+            {
+                GD.PushError("[Volibear] ENGAGE_ASSERT Native player turn did not clear block block=" + receiver.Block + " phase=" + combat.Phase + " turn=" + combat.TurnNumber);
+                throw new InvalidOperationException("Native player turn did not clear block");
+            }
             await CreatureCmd.GainBlock(receiver, 10m, ValueProp.Unpowered, null);
             int nextHandBefore = combat.Hand.Cards.Count;
             var next = await EngageCmd.Perform(choices, target, card);
