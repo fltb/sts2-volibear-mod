@@ -80,7 +80,11 @@ public static class DomainEnemyEffects
                 ];
             Type[] received = [typeof(PlayerChoiceContext), typeof(Creature), typeof(DamageResult), typeof(ValueProp), typeof(Creature), typeof(CardModel)];
             // PBE added CardPlay to damage-multiplier hooks but not to HP-loss/osty hooks.
-            Type[] hpLoss = [typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel)];
+            Type[] hpLoss = [typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel)
+#if STS2_0_115
+                , typeof(DamagePreviewTiming)
+#endif
+                ];
             // 0.114 moved HardToKillPower's protection from the damage cap into the late
             // HP-loss modifier (same shape as HardenedShellPower); older builds keep the cap.
             // Probe with Resolve's own strictness: DeclaredOnly. On older builds the inherited

@@ -105,19 +105,27 @@ public static class ModEntry
                 var message = "[Volibear] COMPAT_FAIL " + name + " :: " + Describe(error);
                 GD.PushError(message);
                 if (diagnostics) GD.Print(message);
-            });
+            },
+            name => GD.Print("[Volibear] PATCH_MODULE_OK " + name));
         failures.AddRange(moduleFailures);
-        try
+        if (System.Environment.GetEnvironmentVariable("VOLIBEAR_SKIP_AUDIO_BANK") == "1")
         {
-            Presentation.VolibearAudioBridge.EnsureBank();
-            var eventPath = "event:/volibear/open/claw_slash";
-            var guid = Presentation.VolibearAudioBridge.GuidFor(eventPath);
-            GD.Print("[Volibear] AUDIO registered=" + Presentation.VolibearAudioBridge.BankPath
-                + " mapped=" + (guid is not null));
+            GD.Print("[Volibear] AUDIO skipped=true");
         }
-        catch (System.Exception error)
+        else
         {
-            GD.PushWarning("[Volibear] AUDIO bank load failed: " + error.GetType().Name + ": " + error.Message);
+            try
+            {
+                Presentation.VolibearAudioBridge.EnsureBank();
+                var eventPath = "event:/volibear/open/claw_slash";
+                var guid = Presentation.VolibearAudioBridge.GuidFor(eventPath);
+                GD.Print("[Volibear] AUDIO registered=" + Presentation.VolibearAudioBridge.BankPath
+                    + " mapped=" + (guid is not null));
+            }
+            catch (System.Exception error)
+            {
+                GD.PushWarning("[Volibear] AUDIO bank load failed: " + error.GetType().Name + ": " + error.Message);
+            }
         }
         GD.Print("[Volibear] COMPAT_SUMMARY failures=" + failures.Count);
         if (failures.Count != 0)
