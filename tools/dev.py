@@ -67,7 +67,11 @@ def channel_for_game(game):
 def validate_game(game, channel=None):
     release = game / 'release_info.json'
     if not release.is_file():
-        raise RuntimeError('Missing installed-game release_info.json: ' + str(game))
+        if os.environ.get('VOLIBEAR_ALLOW_ISOLATED_GAME') != '1':
+            raise RuntimeError('Missing installed-game release_info.json: ' + str(game))
+        if not GAME_VERSION or not GAME_COMMIT:
+            raise RuntimeError('Isolated game bypass requires VOLIBEAR_GAME_VERSION and VOLIBEAR_GAME_COMMIT')
+        return data_directory(game)
     info = json.loads(release.read_text(encoding='utf-8-sig'))
     if channel is None:
         expected_version = GAME_VERSION or 'v0.107.1'

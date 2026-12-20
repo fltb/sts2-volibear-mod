@@ -149,7 +149,13 @@ internal static class EngageContractProbe
                 var tree = (SceneTree)Engine.GetMainLoop();
                 await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             }
-            GD.Print("[Volibear] ENGAGE_STEP player_side_ready phase=" + combat.Phase);
+            var startPhaseDeadline = System.Diagnostics.Stopwatch.StartNew();
+            while (receiver.Block != 0 && startPhaseDeadline.Elapsed < TimeSpan.FromSeconds(20))
+            {
+                var tree = (SceneTree)Engine.GetMainLoop();
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            }
+            GD.Print("[Volibear] ENGAGE_STEP player_side_ready phase=" + combat.Phase + " block=" + receiver.Block);
             int roundAfter = state.RoundNumber;
             int turnAfter = combat.TurnNumber;
             var phaseMoveCounts = enemies.Select(Moves).ToArray();

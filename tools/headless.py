@@ -1639,7 +1639,8 @@ def main():
     if args.game_dir and not args.use_deployed:
         parser.error('--game-dir requires --use-deployed')
     game = (args.game_dir or Path(config()['game_dir'])).expanduser().resolve()
-    validate_game(game, channel_for_game(game))
+    channel = os.environ.get('VOLIBEAR_CHANNEL') or channel_for_game(game)
+    validate_game(game, channel)
     if not args.use_deployed:
         subprocess.run([sys.executable, 'tools/dev.py', 'test'], cwd=ROOT, check=True)
         subprocess.run([sys.executable, 'tools/dev.py', 'build'], cwd=ROOT, check=True)
