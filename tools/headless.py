@@ -19,7 +19,7 @@ import time
 import uuid
 
 import test_output
-from dev import ROOT, config, game_executable, validate_game
+from dev import ROOT, channel_for_game, config, game_executable, validate_game
 from runtime_platform import platform_for
 from beast_evidence import BEAST_CASES, beast_contract_evidence
 from domain_enemy_evidence import check_log as domain_enemy_evidence
@@ -1639,7 +1639,7 @@ def main():
     if args.game_dir and not args.use_deployed:
         parser.error('--game-dir requires --use-deployed')
     game = (args.game_dir or Path(config()['game_dir'])).expanduser().resolve()
-    validate_game(game)
+    validate_game(game, channel_for_game(game))
     if not args.use_deployed:
         subprocess.run([sys.executable, 'tools/dev.py', 'test'], cwd=ROOT, check=True)
         subprocess.run([sys.executable, 'tools/dev.py', 'build'], cwd=ROOT, check=True)
