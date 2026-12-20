@@ -53,6 +53,15 @@ class AssetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             assets.safe_source(ROOT / 'assets', '../README.md')
 
+    def test_source_paths_normalize_windows_separators(self):
+        root = ROOT / '.local' / 'asset-path-fixture'
+        root.mkdir(parents=True, exist_ok=True)
+        path = root / 'ogg' / 'cue.ogg'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'fixture')
+        self.addCleanup(lambda: path.unlink(missing_ok=True))
+        self.assertEqual(path.resolve(), assets.safe_source(root, r'ogg\\cue.ogg'))
+
     def test_all_output_paths_are_ignored_local_staging(self):
         self.assertTrue(assets.PACK.is_relative_to(ROOT / '.local'))
         self.assertEqual('Volibear.pck', assets.PACK.name)

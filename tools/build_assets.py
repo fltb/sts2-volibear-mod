@@ -87,7 +87,10 @@ def sha(path):
 
 
 def safe_source(root, relative):
-    path = (root / relative).resolve()
+    # Asset manifests are shared by Windows and POSIX builders. Normalize authored
+    # backslashes before resolving, while keeping traversal rejection on the final path.
+    normalized = str(relative).replace('\\', '/')
+    path = (root / normalized).resolve()
     if not path.is_relative_to(root.resolve()) or not path.is_file():
         raise ValueError(f'Invalid asset path: {relative}')
     return path
