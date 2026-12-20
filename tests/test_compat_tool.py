@@ -15,7 +15,7 @@ class CompatibilityToolTests(unittest.TestCase):
     def test_channels_are_consistent_and_share_release_version(self):
         for channel in ("stable", "pbe"):
             profile, selected, manifest = compat_config.assert_consistent(channel)
-            self.assertIn(profile, ("api111", "api114"))
+            self.assertIn(profile, ("api111", "api114", "api115"))
             self.assertEqual(compat_config.load()["mod_version"], "0.1.6")
             self.assertEqual(manifest["version"], "0.1.6")
 
@@ -23,14 +23,14 @@ class CompatibilityToolTests(unittest.TestCase):
         report = compat.inspect("pbe", None)
         self.assertEqual(report["checks"]["metadata"], True)
         self.assertEqual(report["checks"]["game"], "NOT_RUN")
-        self.assertEqual(report["profile"], "api114")
+        self.assertEqual(report["profile"], "api115")
 
     def test_inspect_validates_game_release_and_baselib(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "data_sts2_linuxbsd_x86_64").mkdir()
             (root / "data_sts2_linuxbsd_x86_64/sts2.dll").write_bytes(b"fixture")
-            (root / "release_info.json").write_text(json.dumps({"version": "v0.114.0", "commit": "a7b9a9c0"}))
+            (root / "release_info.json").write_text(json.dumps({"version": "v0.115.0", "commit": "5b7e59a8"}))
             (root / "mods/BaseLib").mkdir(parents=True)
             (root / "mods/BaseLib/BaseLib.dll").write_bytes(b"fixture")
             (root / "mods/BaseLib/BaseLibCompatibilityHelper.dll").write_bytes(b"fixture")

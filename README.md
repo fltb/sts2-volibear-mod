@@ -16,7 +16,7 @@
 <a name="english"></a>
 ## 🌍 English
 
-**Game support** · Main v0.111.1 and Public Beta v0.114.0. Install **BaseLib 3.4.8**. Volibear handles its own patch ordering. See the [compatibility notes](docs/LOAD_ORDER_COMPATIBILITY.md) for details.
+**Game support** · Main v0.111.1 and Public Beta v0.115.0. Install **BaseLib 3.4.8**. Volibear handles its own patch ordering. See the [compatibility notes](docs/LOAD_ORDER_COMPATIBILITY.md) for details.
 
 Compatibility is checked by the actual APIs, patch structure and startup evidence,
 without per-mod exceptions. Shared-target metadata and complete-log diagnostics
@@ -134,7 +134,7 @@ This mod is an unofficial, non-commercial fan project created in compliance with
 ## 本地构建正式版和 PBE 包
 
 首次使用时，将[配置样例](tools/local_config.example.json)复制为 `.local/config.json`。
-`stable_game_dir` 指向独立下载的正式版 v0.111.1，`game_dir` 指向 PBE v0.114.0。
+`stable_game_dir` 指向独立下载的正式版 v0.111.1，`game_dir` 指向 PBE v0.115.0。
 两套构建共用源码，并分别读取对应目录的游戏程序集。Godot 使用 4.5.1 Mono，.NET SDK 使用 9.0.320。
 
 ```sh

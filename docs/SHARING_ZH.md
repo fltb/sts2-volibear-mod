@@ -8,7 +8,7 @@
 | 通道 | 游戏版本 | Volibear 清单 | BaseLib |
 | --- | --- | --- | --- |
 | 正式版（public） | **0.111.1 / cc1f9462** | `Volibear.stable.json`（min_game_version 0.111.1） | **3.4.8**（含 CompatibilityHelper 五文件） |
-| 公测（public-beta） | **0.114.0 / a7b9a9c0** | `Volibear.pbe.json`（min_game_version 0.114.0） | 同上 |
+| 公测（public-beta） | **0.115.0 / 5b7e59a8** | `Volibear.pbe.json`（min_game_version 0.114.0） | 同上 |
 
 游戏加载器会同时强制 `min_game_version` 与依赖 `min_version`：BaseLib 版本过低或游戏版本不符时
 Volibear 会拒绝初始化，这是预期行为，不要绕过。两个通道共用同一份 BaseLib 3.4.8；
