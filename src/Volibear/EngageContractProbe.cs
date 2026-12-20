@@ -130,7 +130,17 @@ internal static class EngageContractProbe
                    || combat.Phase != PlayerTurnPhase.Play)
             {
                 if (deadline.Elapsed > TimeSpan.FromSeconds(20))
+                {
+                    GD.Print("[Volibear] ENGAGE_TIMEOUT " + System.Text.Json.JsonSerializer.Serialize(new {
+                        round = state.RoundNumber, currentSide = state.CurrentSide.ToString(), phase = combat.Phase.ToString(),
+                        turn = combat.TurnNumber, enemyStarted = CombatManager.Instance.IsEnemyTurnStarted,
+                        endingPhaseOne = CombatManager.Instance.EndingPlayerTurnPhaseOne,
+                        endingPhaseTwo = CombatManager.Instance.EndingPlayerTurnPhaseTwo,
+                        inProgress = CombatManager.Instance.IsInProgress,
+                        ending = CombatManager.Instance.IsEnding
+                    }));
                     throw new TimeoutException("Native enemy phase did not finish");
+                }
                 var tree = (SceneTree)Engine.GetMainLoop();
                 await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             }
