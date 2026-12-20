@@ -65,7 +65,7 @@ def inspect(channel: str, game_dir: Path | None) -> dict:
     helper_info = json.loads(helper_manifest.read_text(encoding="utf-8-sig"))
     if base_manifest.get("id") != "BaseLib" or base_manifest.get("version") != "v" + profile["base_lib_version"]:
         raise ValueError(f"BaseLib manifest mismatch: {base_manifest}")
-    if helper_info.get("version") != "v" + profile["base_lib_version"]:
+    if helper_info.get("id") != "BaseLibCompatibilityHelper" or not helper_info.get("has_dll", True):
         raise ValueError(f"BaseLib compatibility helper mismatch: {helper_info}")
     result["baselib"]["version"] = base_manifest["version"]
     result["checks"]["baselib"] = True

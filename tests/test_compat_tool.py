@@ -35,7 +35,7 @@ class CompatibilityToolTests(unittest.TestCase):
             (root / "mods/BaseLib/BaseLib.dll").write_bytes(b"fixture")
             (root / "mods/BaseLib/BaseLibCompatibilityHelper.dll").write_bytes(b"fixture")
             (root / "mods/BaseLib/BaseLib.json").write_text(json.dumps({"id":"BaseLib","version":"v3.4.8"}))
-            (root / "mods/BaseLib/BaseLibCompatibilityHelper.json").write_text(json.dumps({"version":"v3.4.8"}))
+            (root / "mods/BaseLib/BaseLibCompatibilityHelper.json").write_text(json.dumps({"id":"BaseLibCompatibilityHelper","version":"v3.4.8"}))
             report = compat.inspect("pbe", root)
             self.assertTrue(report["checks"]["game"])
             self.assertTrue(report["checks"]["baselib"])
