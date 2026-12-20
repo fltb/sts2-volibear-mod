@@ -102,6 +102,7 @@ internal static class EngageContractProbe
             if (variant == "b04") await CardCmd.AutoPlay(choices, card, target);
             else await EngageCmd.Perform(choices, target, card);
             if (Receipts.Count != 1) throw new InvalidOperationException("Missing unique production engage receipt");
+            GD.Print("[Volibear] ENGAGE_STEP first_complete");
             var first = Receipts[0];
             var firstBlockReceipts = BlockReceipts.ToArray();
             int hpAfter = receiver.CurrentHp;
@@ -113,6 +114,7 @@ internal static class EngageContractProbe
 
             int blocksBeforeDuplicate = BlockReceipts.Count;
             var duplicate = await EngageCmd.Perform(choices, target, card);
+            GD.Print("[Volibear] ENGAGE_STEP duplicate_complete");
             int duplicateHp = receiver.CurrentHp;
             int duplicateBlock = (int)receiver.Block;
             int duplicateHand = combat.Hand.Cards.Count;
@@ -123,6 +125,7 @@ internal static class EngageContractProbe
             await CreatureCmd.GainBlock(receiver, 20m, ValueProp.Unpowered, null);
             int secondHandBefore = combat.Hand.Cards.Count;
             var secondResult = await EngageCmd.Perform(choices, second, card);
+            GD.Print("[Volibear] ENGAGE_STEP second_complete");
             int secondHandAfter = combat.Hand.Cards.Count;
             PlayerCmd.EndTurn(player, canBackOut: false);
             var deadline = System.Diagnostics.Stopwatch.StartNew();
@@ -146,6 +149,7 @@ internal static class EngageContractProbe
                 var tree = (SceneTree)Engine.GetMainLoop();
                 await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             }
+            GD.Print("[Volibear] ENGAGE_STEP player_side_ready phase=" + combat.Phase);
             int roundAfter = state.RoundNumber;
             int turnAfter = combat.TurnNumber;
             var phaseMoveCounts = enemies.Select(Moves).ToArray();
