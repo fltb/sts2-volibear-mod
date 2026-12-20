@@ -31,7 +31,7 @@ def main():
     if not (sources['animations']/'manifest.json').is_file():
         raise SystemExit('Missing clean animation atlas set; refusing to stack new VFX over baked-VFX animation')
     def copy(folder,rel):
-        path=Path(rel)
+        path=Path(str(rel).replace('\\', '/'))
         if path.is_absolute() or '..' in path.parts: raise ValueError(f'Unsafe asset path: {rel}')
         src=sources[folder]/path; out=dest/folder/path
         before=sha(src)

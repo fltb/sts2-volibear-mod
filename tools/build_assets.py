@@ -648,7 +648,7 @@ def _build(godot, output, audio_profile, dotnet, reuse, work):
                 'portraits': ['res://VolibearArt/cards/' + e['path'] for e in portraits],
                 'effects': {e['id']: {'frames': e['frame_count'], 'loop': e['loop'], 'tile': e['atlas']['tile_size']}
                             for e in effects},
-                'audio': [{'path': 'res://VolibearArt/audio/' + row['file'], 'seconds': row['duration_seconds']}
+                'audio': [{'path': 'res://VolibearArt/audio/' + str(row['file']).replace('\\', '/'), 'seconds': row['duration_seconds']}
                           for row in audio['assets']],
                 'icons': {'res://VolibearArt/icons/' + path: size for path, (_, size) in ICON_EXPORTS.items()}}
     expected['epochs'] = epoch_resources
@@ -688,7 +688,7 @@ def _build(godot, output, audio_profile, dotnet, reuse, work):
         if sha(art / 'vfx' / effect['atlas']['image']) != effect['atlas']['sha256']:
             raise ValueError('Staged approved VFX bytes changed during build')
     for row in audio['assets']:
-        if sha(art / 'audio' / row['file']) != row['ogg_sha256']:
+        if sha(safe_source(art / 'audio', row['file'])) != row['ogg_sha256']:
             raise ValueError('Staged approved audio bytes changed during build')
     if current_key() != key:
         raise ValueError('Pack inputs/toolchain changed during build; refusing cache evidence')
