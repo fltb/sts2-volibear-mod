@@ -88,6 +88,15 @@ internal static class ArchitectEndingAcceptanceProbe
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         }
     }
+    private static int CharacterWins(MegaCrit.Sts2.Core.Saves.ProgressState progress)
+    {
+#if STS2_0_115
+        return progress.GetStatsForCharacter<VolibearCharacter>()?.StandardStats.TotalWins ?? 0;
+#else
+        return progress.Wins;
+#endif
+    }
+
     internal static async Task RunManaged()
     {
         string token = Environment.GetEnvironmentVariable("VOLIBEAR_TEST_TOKEN") ?? "";
@@ -118,7 +127,7 @@ internal static class ArchitectEndingAcceptanceProbe
                 var node = NCombatRoom.Instance!.GetCreatureNode(creature)!;
                 var body = bear ? node.Visuals.GetNode<Node2D>("Visuals") : null;
                 float scaleBefore = body?.Scale.X ?? 1f;
-                int hpBefore = creature.CurrentHp, winsBefore = SaveManager.Instance.Progress.Wins;
+                int hpBefore = creature.CurrentHp, winsBefore = CharacterWins(SaveManager.Instance.Progress);
                 bool saveBefore = SaveManager.Instance.HasRunSave;
                 Need(hpBefore > 0 && saveBefore && !run.IsGameOver, "native living saved run before ending");
                 int deaths = 0, domainEntries = 0;
@@ -154,7 +163,7 @@ internal static class ArchitectEndingAcceptanceProbe
                     }
                     var sprite = bear ? body!.GetNode<AnimatedSprite2D>("AnimatedSprite2D") : null;
                     bool shader = sprite?.Material is ShaderMaterial material && material.Shader.Code.Contains("tex.a * 0.84");
-                    int hpAfter = creature.CurrentHp, winsAfter = SaveManager.Instance.Progress.Wins;
+                    int hpAfter = creature.CurrentHp, winsAfter = CharacterWins(SaveManager.Instance.Progress);
                     Need(victoryCalls == 1 && winsAfter == winsBefore + 1 && !SaveManager.Instance.HasRunSave, "single native victory persisted and active save removed");
                     Need(run.IsGameOver && room.IsVictoryRoom, "stock terminal victory screen context");
                     GD.Print("[Volibear] ARCHITECT_ENDING_OBSERVED " + JsonSerializer.Serialize(new {

@@ -148,7 +148,13 @@ internal static class CharacterIntegrationProbe
         var nativeAudio = new[] { character.CharacterSelectSfx, character.AttackSfx, character.CastSfx,
             character.DeathSfx, character.CharacterTransitionSfx };
         Need(nativeAudio.Length == nativeAudio.Distinct(StringComparer.Ordinal).Count() &&
-            nativeAudio.All(path => !VolibearNativeAudio.BeforeNativeOneShot(path)), "native fabricated audio keys changed");
+            nativeAudio.All(path =>
+#if STS2_0_113
+                !VolibearNativeAudio.BeforeNativeOneShot(path, new Dictionary<string, float>(), 1f)
+#else
+                !VolibearNativeAudio.BeforeNativeOneShot(path)
+#endif
+            ), "native fabricated audio keys changed");
         Need(Harmony.GetPatchInfo(VolibearNativeAudio.NativeOneShot())?.Prefixes.Any(p =>
             p.owner == VolibearNativeAudio.HarmonyId) == true, "native audio filter was not installed");
         Need(beforeDeck.SequenceEqual(player.Deck.Cards, ReferenceEqualityComparer.Instance) &&

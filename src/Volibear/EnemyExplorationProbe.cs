@@ -610,7 +610,11 @@ public static class EnemyExplorationProbe
         var character = ModelDb.Character<Content.VolibearCharacter>();
         var progress = SaveManager.Instance.Progress;
         var priorStats = progress.GetStatsForCharacter(character.Id);
+#if STS2_0_115
+        var priorBadgeEntries = priorStats?.StandardStats.Badges.Count ?? 0;
+#else
         var priorBadgeEntries = priorStats?.Badges.Count ?? 0;
+#endif
         // Native StartRunLobby.BeginRunLocally establishes this before BeginRun.
         // Our direct run API bypasses that lobby; shouldSave:false also skips the
         // end-run progress initializer. Restore only that missing fixture prerequisite.
@@ -621,7 +625,12 @@ public static class EnemyExplorationProbe
             reason = "direct-run-api-bypasses-lobby-and-shouldSave-false-skips-end-run-progress",
             characterId = character.Id.ToString(), statsExistedBefore = priorStats is not null,
             statsPresentAfter = ReferenceEquals(progress.GetStatsForCharacter(character.Id), characterStats),
-            badgeEntriesBefore = priorBadgeEntries, badgeEntriesAfter = characterStats.Badges.Count,
+            badgeEntriesBefore = priorBadgeEntries,
+#if STS2_0_115
+            badgeEntriesAfter = characterStats.StandardStats.Badges.Count,
+#else
+            badgeEntriesAfter = characterStats.Badges.Count,
+#endif
             fixtureExplicitProgressSaveRequested = false
         };
         var runState = await ProbeGameCompat.StartRun(character,
