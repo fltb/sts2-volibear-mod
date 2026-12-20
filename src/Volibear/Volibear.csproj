@@ -24,6 +24,10 @@
     <Version>0.1.6</Version>
     <DefineConstants>$(DefineConstants);STS2_BETA;STS2_0_113</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(CompatProfile)' == 'api115'">
+    <Version>0.1.6</Version>
+    <DefineConstants>$(DefineConstants);STS2_BETA;STS2_0_113;STS2_0_115</DefineConstants>
+  </PropertyGroup>
   <!-- Both current channels share the API introduced by the former 0.111 PBE (STS2_BETA).
        STS2_0_113 selects interfaces and patch targets that changed in the 0.114 series. -->
   <PropertyGroup Condition="'$(GameChannel)' == 'stable' or '$(GameChannel)' == 'beta'">

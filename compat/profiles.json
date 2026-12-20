@@ -15,6 +15,13 @@
       "game_commit": "a7b9a9c0",
       "base_lib_version": "3.4.8",
       "compile_constants": ["STS2_BETA", "STS2_0_113"]
+    },
+    "api115": {
+      "game_channel": "beta",
+      "min_game_version": "0.115.0",
+      "game_commit": "5b7e59a8",
+      "base_lib_version": "3.4.8",
+      "compile_constants": ["STS2_BETA", "STS2_0_113", "STS2_0_115"]
     }
   },
   "channels": {

@@ -17,7 +17,7 @@ python tools/compat.py inspect --channel pbe --game-dir /path/to/SlayTheSpire2
 python tools/compat.py verify --channel pbe --scope affected
 ```
 
-没有指定游戏目录时，报告会把游戏检查标成 `NOT_RUN`。它不把静态元数据当成实机验收。当前本机是 0.113.1，PBE 0.114 profile 会明确拒绝这个游戏版本。
+没有指定游戏目录时，报告会把游戏检查标成 `NOT_RUN`。它不把静态元数据当成实机验收。Steam 客户端更新后当前本机是 0.115.0 / 5b7e59a8。PBE 0.114 profile 会明确拒绝它。为利用真实 Steam 程序集继续探测，仓库增加了不参与发布渠道的 `api115` 开发 profile。它只用于显式的 `CompatProfile=api115` 编译，不改变 PBE 0.114.0 / a7b9a9c0 发布锁定。
 
 ## 迎战吸收和 0.114 试算
 
@@ -54,4 +54,4 @@ V1 的不兼容变化使用新版本入口，例如 `V2`。可选依赖方在所
 - `tools/compat.py verify --channel pbe --scope affected` 通过 68 项兼容静态检查。
 - 迎战 dry-run 策略夹具通过 4 项断言，并已接入 `tests.test_engage_adapter`。
 - PatchPlan 和 PatchModulePlan 独立夹具通过 3 + 4 项断言，并已接入 `tests.test_patch_plan`。
-- 原生接口差异工具编译通过。当前本机没有 0.114.0 游戏程序集，生产 DLL 和真实 0.114 战斗暂未在本机运行。
+- 原生接口差异工具编译通过。Steam 最新公开测试程序集为 0.115.0，使用 `CompatProfile=api115` 的生产源码编译已通过，只有 2 条既有可空参数警告。0.114.0 专属程序集仍未在本机出现，真实游戏内迎战和发布 gate 仍未运行。

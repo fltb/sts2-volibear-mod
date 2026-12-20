@@ -97,13 +97,18 @@ internal static class VolibearEpochs
         var manager = SaveManager.Instance;
         var progress = manager.Progress;
         var chapters = new VolibearStory().Epochs;
-#if STS2_0_113
+#if STS2_0_115
         var ironclad = progress.GetStatsForCharacter<Ironclad>();
+        var ironcladMode = ironclad?.GetStatsForMode(MegaCrit.Sts2.Core.Runs.GameMode.Standard, true);
+#elif STS2_0_113
+        var ironclad = progress.GetStatsForCharacter<Ironclad>();
+        var ironcladMode = ironclad;
 #else
         var ironclad = progress.GetStatsForCharacter(ModelDb.GetId<Ironclad>());
+        var ironcladMode = ironclad;
 #endif
         bool[] earned = new bool[chapters.Length];
-        earned[0] = ironclad != null && (ironclad.TotalWins > 0 || ironclad.TotalLosses > 0);
+        earned[0] = ironcladMode != null && (ironcladMode.TotalWins > 0 || ironcladMode.TotalLosses > 0);
 
         var character = ModelDb.GetId<VolibearCharacter>();
         int Wins(EncounterModel encounter) =>
