@@ -126,12 +126,14 @@ internal static class EngageContractProbe
             int secondHandAfter = combat.Hand.Cards.Count;
             PlayerCmd.EndTurn(player, canBackOut: false);
             var deadline = System.Diagnostics.Stopwatch.StartNew();
-            while (state.RoundNumber <= roundBefore || state.CurrentSide != CombatSide.Player
-                   || combat.Phase != PlayerTurnPhase.Play)
+            // 0.115 reaches the next player side before the draw/start phase finishes.
+            // Enemy action completion is the contract boundary here. Waiting for Play
+            // turns a valid phase transition into a false native-enemy timeout.
+            while (state.RoundNumber <= roundBefore || state.CurrentSide != CombatSide.Player)
             {
                 if (deadline.Elapsed > TimeSpan.FromSeconds(20))
                 {
-                    GD.Print("[Volibear] ENGAGE_TIMEOUT " + System.Text.Json.JsonSerializer.Serialize(new {
+                    GD.PushError("[Volibear] ENGAGE_TIMEOUT " + System.Text.Json.JsonSerializer.Serialize(new {
                         round = state.RoundNumber, currentSide = state.CurrentSide.ToString(), phase = combat.Phase.ToString(),
                         turn = combat.TurnNumber, enemyStarted = CombatManager.Instance.IsEnemyTurnStarted,
                         endingPhaseOne = CombatManager.Instance.EndingPlayerTurnPhaseOne,
