@@ -76,6 +76,9 @@ def plan(case):
             trigger = 'B04' if code in ('U04','U19','R18','U03','R02') else 'C24' if code in ('U21','U34','U29') else 'B01'
             a('first',trigger,-1 if trigger=='C24' else 0)
             a('second','B04' if code=='R16' else trigger,-1 if trigger=='C24' else 1 if trigger=='B04' else 0)
+            if code == 'U21':
+                a('third', 'C24')
+                a('fourth', 'C24')
             if code=='R16': add(prefix+'-skill-replay','B02',replay=1,phase=phase)
             if code in ('U25','U26','U26-extra'): a('third','B01',1); a('fourth','B01',1)
     if code in POWER_TYPES:
@@ -134,7 +137,7 @@ def validate(raw, token, case):
     ability = code in POWER_TYPES
     same(labels.count('first-instance-native-PowerCmd-not-paid-card'), int(ability), 'first instance disclosure')
     expected_amount = {'U02':3 if up else 2,'U03':3 if up else 6,'U04':2 if up else 1,'U19':1,'U21':1,'U25':2 if up else 1,
-                       'U26':2 if up else 1,'U26-extra':2 if up else 1,'U29':3 if up else 2,'U32':2 if up else 1,'U34':4 if up else 3,
+                       'U26':2 if up else 1,'U26-extra':2 if up else 1,'U29':3 if up else 2,'U32':2 if up else 1,'U34':3 if up else 2,
                        'R02':1,'R14':1,'R16':1,'R18':6 if up else 4,'R28':2 if up else 1,'R30':9 if up else 6,'R06':3}.get(code)
     first_power_ids = []
     if ability:
@@ -198,7 +201,6 @@ def validate(raw, token, case):
             if code=='U03': block_gain=8 if up else 5
             if code=='U04': block_gain=9 if up else 6
             if code=='U19': domain=1; draw=2 if up else 1
-            if code=='U21': lightning=2; refund=1
             if code=='U25': draw=1
             if code in ('U26','U26-extra'): strength=1
             if code=='U29': storm=2*(3 if up else 2)
@@ -233,14 +235,15 @@ def validate(raw, token, case):
                     for effect in actual['effects']: same(effect['state']['storm'],storm,label+'.beast storm before original effect')
                 if card=='B04': block_gain=10+dex
                 if card=='U08': block_gain=(9 if spec['upgraded'] else 6)+dex
-                if card=='U20' and previous_attack: refund=2*repeat
+                if card=='U20' and previous_attack: refund=repeat
                 if not fresh and code=='R30' and card=='T01' and beast_plays==1: block_gain+=2*(9 if up else 6)
                 if not fresh and code=='U02': bases += [3 if up else 2]*2*len(ordinary)
                 if domain>0: bases += [3]
                 target_counts[target]+=1
                 if not fresh and code=='U25' and target_counts[target]==2 and target==target_ids[0]: draw=2*(2 if up else 1)
                 if card=='B04':
-                    if engaged==0: draw+=1  # Native HuntersHeart first completion, not an ability deployment.
+                    draw+=1  # HuntersHeart draws on every completed engage.
+                    if engaged==0: refund+=1
                     if not fresh and code=='U04' and engaged==0: strength+=2*(2 if up else 1); storm+=2
                     if not fresh and code=='U19': domain+=2; draw+=2
                     if not fresh and code=='U32' and engaged==0: coupon=2 if up else 1
@@ -256,8 +259,8 @@ def validate(raw, token, case):
                 if not fresh and code=='R16': dex+=2
             elif card=='C17': strength+=6 if spec['upgraded'] else 4; temporary+=6 if spec['upgraded'] else 4
             elif card=='U13': strength+=3 if spec['upgraded'] else 2; temporary=0
-            if not fresh and code=='U21' and card=='C24' and not label.startswith('prior-') and (lightning+1)%2==0: refund+=2
-            if not fresh and code=='U34' and card=='C24': block_gain+=2*(4 if up else 3)
+            if not fresh and code=='U21' and card=='C24' and not label.startswith('prior-') and (lightning+1)%4==0: refund+=2
+            if not fresh and code=='U34' and card=='C24': block_gain+=2*(3 if up else 2)
         if not deployment: previous_attack=is_attack
         else: previous_attack=False
         # Native callbacks receive an exact per-batch amount, not an aggregate per target.
@@ -278,7 +281,12 @@ def validate(raw, token, case):
         same(Counter(raw_lightning),Counter((t,base+storm+thunder_bonus) for base in bases for t in target_ids),label+'.independent native lightning receipts')
         moves=actual['history']['moves']; same(len(moves),int(card=='B04'),label+'.actual engage move')
         if card=='B04': same(moves[0]['enemyRef'],target,label+'.actual engaged identity')
-        same(len(actual['history']['draws']),draw,label+'.actual draws')
+        # The paid card leaves the hand before any response draws. Two copies
+        # of U19 plus HuntersHeart can fill the last slots on the next turn.
+        free_slots = 10 - len(before['hand']) + 1
+        same(len(actual['history']['draws']), min(draw, free_slots), label+'.actual draws')
+        if draw > free_slots:
+            same(len(after['hand']), 10, label+'.full hand')
         need(all(not row['normal'] for row in actual['history']['draws']),label+'.response draws not normal start')
         if code=='U25':
             discounted = not fresh and label in ('same-turn-second','next-turn-second')

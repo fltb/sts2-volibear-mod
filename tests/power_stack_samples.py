@@ -18,7 +18,7 @@ def sample_stack():
                          label=label, visibleNode=node if amounts else 0, tips=[description] if amounts else [],
                          tipTitles=[stack.TITLES[model]] if amounts else []))
     return dict(fixture='native-container-matrix-and-paid-armor', samples=rows, powersRestored=True,
-                blockBefore=11, blockAfter=18, blockGains=[3, 4], lightningBefore=0, lightningAfter=1,
+                blockBefore=11, blockAfter=16, blockGains=[2, 3], lightningBefore=0, lightningAfter=1,
                 payments=[dict(model='Volibear_U34', upgraded=False, before=10, after=9, state='Finished', type='PlayCardAction'),
                           dict(model='Volibear_U34', upgraded=True, before=9, after=8, state='Finished', type='PlayCardAction'),
                           dict(model='Volibear_C24', upgraded=False, before=8, after=7, state='Finished', type='PlayCardAction')],

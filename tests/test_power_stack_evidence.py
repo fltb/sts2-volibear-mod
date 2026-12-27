@@ -27,12 +27,12 @@ class PowerStackEvidenceTests(unittest.TestCase):
         self.assertTrue(gate.errors(value))
 
     def test_rejects_duplicate_visible_icons_or_merged_models(self):
-        for field, wrong in [('visibleCount', 2), ('nodeCount', 1), ('amounts', [7]), ('label', '3'), ('visibleNode', True)]:
+        for field, wrong in [('visibleCount', 2), ('nodeCount', 1), ('amounts', [5]), ('label', '3'), ('visibleNode', True)]:
             value = sample_stack(); value['samples'][1][field] = wrong
             self.assertTrue(gate.errors(value), field)
 
     def test_rejects_incomplete_or_unpaid_armor_response(self):
-        for field, wrong in [('blockAfter', 14), ('blockGains', [7]), ('lightningAfter', 2), ('powersRestored', False)]:
+        for field, wrong in [('blockAfter', 14), ('blockGains', [5]), ('lightningAfter', 2), ('powersRestored', False)]:
             value = sample_stack(); value[field] = wrong
             self.assertTrue(gate.errors(value), field)
         value = sample_stack(); value['payments'][1]['after'] = 9

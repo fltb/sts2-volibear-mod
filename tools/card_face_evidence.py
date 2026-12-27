@@ -27,7 +27,7 @@ def branches(card):
         'B02': ('plain','dexterity','frail'),
         'B03': ('plain','lethal'), 'C02': ('plain','lethal','domain','conduction'), 'U06': ('plain','lethal','domain','conduction'),
         'C09': ('plain','domain','conduction'), 'C22': ('plain','domain','conduction'),
-        'C05': ('plain','conduction'),
+        'C05': ('plain','domain','conduction','storm','storm-domain'),
         'C06': ('plain','strength','domain','conduction','kill-retarget'),
         'U07': ('plain','strength','domain','conduction'),
         'U08': ('plain','marked','marked-strength'),
@@ -35,7 +35,7 @@ def branches(card):
         'C12': ('plain','strength','negative-strength','dexterity','frail'),
         'C13': ('plain','material'), 'U15': ('plain','material'),
         **{c: ('plain','second-instance') for c in ('U02','U29','U34')},
-        'U21': ('plain','prior1','prior2','prior5','second-instance'),
+        'U21': ('plain','prior1','prior2','prior3','prior4','prior5','prior8','second-instance'),
         'U05': ('plain','zero-block','strength'), 'R05': ('plain','zero-block','dexterity','frail'),
         'R07': ('plain','zero-block','charge'), 'U24': ('plain','blocked','injured','overkill'),
         'R31': ('plain','blocked'), 'U12': ('plain','strength','negative-strength'), 'U13': ('plain','strength','negative-strength'),
@@ -94,7 +94,7 @@ ROWS = {
     'R07': [(2,0,0,0,0,10,1,True),(1,0,0,0,0,10,1,True)],
     'R12': [(1,0,7,0,0,0,0,False),(1,0,9,0,0,0,0,False)],
     'R17': [(0,0,0,0,0,6,0,False)]*2,
-    'R21': [(1,0,2,0,0,0,0,False)]*2,
+    'R21': [(1,0,2,0,0,0,0,False),(0,0,2,0,0,0,0,False)],
     'R23': [(2,0,0,0,0,8,3,False),(2,0,0,0,0,11,3,False)],
     'R24': [(1,0,2,0,0,0,0,False),(1,0,3,0,0,0,0,False)],
     'T01': [(1,0,0,7,2,0,0,False),(1,0,0,11,2,0,0,False)],
@@ -102,7 +102,7 @@ ROWS = {
 }
 # Deployment/entry expectations are still not the required multi-instance lifecycle tests.
 ROWS.update({
-    'C05': [(1,0,0,3,2,3,1,True),(1,0,0,3,3,3,1,True)],
+    'C05': [(1,0,0,3,2,0,0,False),(1,0,0,3,3,0,0,False)],
     'C14': [(2,8,0,0,0,0,0,False),(2,11,0,0,0,0,0,False)],
     'C17': [(0,0,0,0,0,0,0,False)]*2,
     'C18': [(1,0,0,0,0,0,0,False)]*2,
@@ -135,10 +135,10 @@ ROWS.update({
     'B04':[(1,10,1,6,1,0,0,False),(1,13,1,9,1,0,0,False)],
     'C04':[(1,0,1,9,1,0,0,False),(1,0,1,12,1,0,0,False)],
     'C06':[(1,0,0,3,3,0,0,False),(1,0,0,3,4,0,0,False)],
-    'C10':[(2,8,1,9,1,0,0,False),(2,11,1,12,1,0,0,False)],
+    'C10':[(1,8,1,9,1,0,0,False),(1,11,1,12,1,0,0,False)],
     'C11':[(1,12,1,0,0,0,0,False),(1,16,1,0,0,0,0,False)],
     'U08':[(1,6,0,10,1,0,0,False),(1,9,0,14,1,0,0,False)],
-    'U28':[(2,12,1,0,0,7,1,True),(2,17,1,0,0,9,1,True)],
+    'U28':[(1,12,1,0,0,7,1,True),(1,17,1,0,0,9,1,True)],
     'U35':[(1,8,1,0,0,3,1,True),(1,11,1,0,0,5,1,True)],
     'R31':[(2,8,0,20,1,3,1,True),(2,12,0,28,1,3,1,True)],
 })
@@ -160,7 +160,7 @@ ROWS.update({
 ROWS.update({
     'U17':[(0,0,1,0,0,0,0,False)]*2,
     'R08':[(3,0,0,10,4,5,4,False),(3,0,0,13,4,8,4,False)],
-    'R09':[(2,15,1,0,0,7,1,True),(2,21,1,0,0,7,1,True)],
+    'R09':[(2,15,3,0,0,7,1,True),(2,21,3,0,0,7,1,True)],
 })
 SELECTION_IDS = set('C07 C15 C19 U39 U41 U42 U43 R10 R25 R27 R28 R30'.split())
 BEAST_CARDS = set('U41 U42 U43 R27 R28 R29 R30'.split())
@@ -212,7 +212,7 @@ ENTRY_POWERS = {
     'U26':({'GrowingFuryPower':1,'StrengthPower':1},{'GrowingFuryPower':2,'StrengthPower':1}),
     'U29':({'StormChargePower':2},{'StormChargePower':3}),
     'U32':({'DomainPower':1,'NextAttackDiscount':1,'WelcomeThunderPower':1},{'DomainPower':1,'NextAttackDiscount':2,'WelcomeThunderPower':2}),
-    'U34':({'ThunderArmorPower':3},{'ThunderArmorPower':4}), 'U37':({'DomainPower':1},{'DomainPower':1}),
+    'U34':({'ThunderArmorPower':2},{'ThunderArmorPower':3}), 'U37':({'DomainPower':1},{'DomainPower':1}),
     'R01':({'DomainPower':999999999},{'DomainPower':999999999}), 'R02':({'ImmovableBodyPower':1},{'ImmovableBodyPower':1}),
     'R06':({'StrengthPower':3,'UnifyPower':3},{'StrengthPower':4,'UnifyPower':3}),
     'R13':({'DomainPower':1,'StrengthPower':2},{'DomainPower':1,'StrengthPower':3}),
@@ -265,7 +265,13 @@ def expected_observations(variant, draw_order, *, random_targets=None, medium='L
     if b=='conduction':powers['StormConductionPower']=3
     if b.endswith('replay'):powers['NextAttackReplayPower']=1
     if b=='charge':powers['StormChargePower']=2
-    if b=='domain':powers['DomainPower']=2
+    if c == 'U21' and b == 'second-instance':
+        prior = 1
+    storm = b in ('storm', 'storm-domain')
+    if storm:
+        powers.update(StormConductionPower=2, ThunderArmorPower=2, ThunderAftershockPower=1)
+    if b in ('domain', 'storm-domain'):
+        powers['DomainPower'] = 2
     hp = [500-prior]*3
     if b == 'lethal': hp[0] = hit
     if b == 'kill-retarget': hp[:2] = [3,3]
@@ -308,10 +314,11 @@ def expected_observations(variant, draw_order, *, random_targets=None, medium='L
     if b in ('converted','master'):cost=0
     if c == 'U38': cost = max(0,3-prior)
     if c == 'U27': block = prior*2
-    if c == 'R21': block = prior*(5 if up else 4)
+    if c == 'R21': block = prior * 4
     if c == 'U36': draw = int(prior > 0)
     gain = (2+u if prior else 0) if c == 'C26' else 1+u if c == 'U36' else 2 if c == 'U40' and prior >= 2 else prior if c == 'R24' else 0
-    if c=='U21' and prior>=2:gain=1
+    if c=='U21' and prior>=4:gain=1
+    if c in ENGAGE_CARDS or c == 'R09': gain = 1  # HuntersHeart, first completed engage.
     after['energy'] -= cost; paid_energy = after['energy']; after['energy'] += gain
     after['block'] += block
     if c == 'C08': after['enemyPowers'][0]['VulnerablePower'] = 2+u
@@ -323,7 +330,8 @@ def expected_observations(variant, draw_order, *, random_targets=None, medium='L
     if c == 'U23': after['enemyPowers'] = [{'WeakPower':1+u} for _ in range(3)]
     if c == 'C18': after['enemyPowers'] = [{'WeakPower':2+u} for _ in range(3)]
     if c in ENTRY_POWERS: after['powers'].update(ENTRY_POWERS[c][u])
-    if b=='domain':after['powers']['DomainPower']=3 if c=='U37' else 2
+    if b in ('domain', 'storm-domain'):
+        after['powers']['DomainPower'] = 3 if c in ('C05', 'U37') else 2
     if c=='R31':after['enemyBlock'][0]=0
     light_base=light
     if b=='charge':light+=2
@@ -364,8 +372,9 @@ def expected_observations(variant, draw_order, *, random_targets=None, medium='L
                 if after['enemyHp'][target] > 0: receipt(target,bite if c=='U08' and i==1 else hit,8)
             if len(damage)>segment_start:damage_groups.append(damage[segment_start:])
             extras=[]
-            if i==0 and (b=='domain' or c=='C05'): extras.append((3,'source'))
+            if i == 0 and b in ('domain', 'storm-domain'): extras.append((3,'source'))
             if b=='conduction': extras.append((3,None))
+            if storm: extras.append((2,None))
             for extra,extra_ref in extras:
                 targets=[t for t in range(3) if after['enemyHp'][t]>0]
                 if targets:
@@ -373,7 +382,7 @@ def expected_observations(variant, draw_order, *, random_targets=None, medium='L
                     batch_records.append(dict(cardRef=extra_ref,baseDamage=extra,amount=extra,count=after['lightningCount'],targets=targets,
                                               hits=[receipt(t,extra,4,extra_ref) for t in targets]))
                     damage_groups.append(damage[segment_start:])
-        if i < batches and c!='C05':
+        if i < batches:
             targets = [t for t in (range(3) if all_light else (random_targets[i] if c=='R08' else 0,)) if after['enemyHp'][t] > 0]
             if targets:
                 segment_start=len(damage)
@@ -430,6 +439,14 @@ def expected_observations(variant, draw_order, *, random_targets=None, medium='L
     # Fixed native-history projection: damage, block, draws, exhausts and the
     # explicitly ordered domain/enemy debuff events. No production state is executed here.
     sequence=[[dict(kind='damage',**d) for d in group] for group in damage_groups]
+    if storm:
+        after['block'] += 2 * len(batch_records)
+        after['energy'] += len(batch_records) // 4
+        sequence = []
+        for group in damage_groups:
+            sequence.append([dict(kind='damage', **d) for d in group])
+            if group[0]['props'] == 4:
+                sequence.append([dict(kind='block', target=-1, cardRef=None, amount=2, props=8)])
     draw_groups=[[dict(kind='draw',cardRef=ref)] for ref in drawn]
     def power(kind,amount,targets=(-1,)):
         return [dict(kind='power',target=t,type=kind,amount=amount) for t in targets]
@@ -438,7 +455,7 @@ def expected_observations(variant, draw_order, *, random_targets=None, medium='L
         sequence=[];enemy_records=iter(d for d in damage if d['target']==-1)
         for index,actor in enumerate(enemy_order):
             if actor<2:sequence.append([dict(kind='damage',**next(enemy_records))])
-            if index==0:sequence+=draw_groups
+            sequence.append(draw_groups[index])
         sequence.append([dict(kind='damage',**d) for d in damage if d['target']!=-1])
     elif c!='U19':sequence+=draw_groups
     if c=='C04':sequence.insert(1,power('WeakPower',2+u,(0,)))
@@ -450,7 +467,7 @@ def expected_observations(variant, draw_order, *, random_targets=None, medium='L
     if c=='R13' and b!='domain':domain_amount=1
     if domain_amount is not None:
         domain_group=power('DomainPower',domain_amount)
-        if c=='U37':sequence.append(domain_group)
+        if c in ('C05', 'U37'):sequence.append(domain_group)
         elif c=='U19':sequence=draw_groups+[domain_group]
         else:sequence.insert(0,domain_group)
     block_gain=before['block']*2 if c=='R05' else block
@@ -505,7 +522,7 @@ def expected_response(c,up,source_after):
     else:
         thunder(6,(12 if up else 10) if c=='U29' else 6,range(3),'response-card')
         if c=='U34':
-            value=4 if up else 3;after['block']+=2*value
+            value=3 if up else 2;after['block']+=2*value
             sequence += [[dict(kind='block',target=-1,cardRef=None,amount=value,props=8)] for _ in range(2)]
         draws=after['draw'][:1];after['draw']=after['draw'][1:];after['hand']+=draws
         sequence += [[dict(kind='draw',cardRef=ref)] for ref in draws]

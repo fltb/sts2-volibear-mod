@@ -15,15 +15,20 @@ internal sealed class NativeAcceptanceArtResidency : IDisposable
     internal const string EffectsFramesPath = "res://VolibearArt/scenes/volibear_effect_frames.tres";
     private const long MaxEffectsEstimatedBytes = 512L * 1024 * 1024;
     private const int MaxEffectsAtlases = 48, MaxEffectsDimension = 2048, MaxEffectsFrameTextures = 1536;
-    private const int MaxAnimations = 64, MaxFrameReferences = 2048, MaxFrameTextures = 1024;
-    private const int MaxUniqueAtlases = 32, MaxDimension = 4096;
-    private const long MaxEstimatedBytes = 2L * 1024 * 1024 * 1024;
+    private const int MaxAnimations = 64, MaxFrameReferences = 2048, MaxFrameTextures = 1298;
+    private const int MaxUniqueAtlases = 40, MaxDimension = 4096;
+    // 26 base + 14 combat atlases, plus the 40 effects atlases for the combined bound.
+    private const long MaxActorEstimatedBytes = 2052L * 1024 * 1024;
+    private const long MaxEstimatedBytes = MaxActorEstimatedBytes + 438L * 1024 * 1024;
     private static readonly HashSet<string> AtlasPaths = new(new[] {
         "idle_loop", "relaxed_loop", "weak_loop", "attack", "attack_heavy", "bite", "cast", "hurt",
         "block", "counter", "domain_enter", "domain_idle", "domain_exit", "feral_enter", "feral_idle",
         "die", "domain_attack", "domain_cast", "domain_hurt", "domain_block", "domain_weak_loop",
         "domain_die", "roar", "storm_leap", "domain_roar", "domain_storm_leap"
-    }.Select(name => "res://VolibearArt/animations/atlases/" + name + ".png"), StringComparer.Ordinal);
+    }.Select(name => "res://VolibearArt/animations/atlases/" + name + ".png").Concat(new[] {
+        "backhand", "double_claw", "claw_flurry", "sweep", "uppercut", "lunge", "ground_slam",
+        "stomp_chain", "bite_rend", "thunder_call", "chain_channel", "storm_channel", "iron_guard", "primal_charge"
+    }.Select(name => "res://VolibearArt/animations/combat/atlases/" + name + ".png")), StringComparer.Ordinal);
 
     private static readonly HashSet<string> EffectsAtlasPaths = new(new[] {
         "claw_slash", "heavy_impact", "bite_hit", "guard_gain", "guard_hit", "guard_break", "counter_release",
@@ -163,7 +168,7 @@ internal sealed class NativeAcceptanceArtResidency : IDisposable
                 if (!atlases.Add(atlasId)) continue;
                 string path = atlas.ResourcePath;
                 if (!(effects ? EffectsAtlasPaths : AtlasPaths).Contains(path))
-                    throw new InvalidOperationException("Acceptance frames must reference the fixed compressed Volibear atlases");
+                    throw new InvalidOperationException("Unexpected acceptance atlas: " + path);
                 int width = atlas.GetWidth(), height = atlas.GetHeight();
                 int maxDimension = effects ? MaxEffectsDimension : MaxDimension;
                 if (width <= 0 || height <= 0 || width > maxDimension || height > maxDimension)
@@ -175,7 +180,7 @@ internal sealed class NativeAcceptanceArtResidency : IDisposable
                 // Conservative RGBA plus mip allowance, not measured GPU allocation.
                 estimate = checked(estimate + (long)width * height * 6);
                 if (atlases.Count > (effects ? MaxEffectsAtlases : MaxUniqueAtlases) ||
-                    estimate > (effects ? MaxEffectsEstimatedBytes : MaxEstimatedBytes))
+                    estimate > (effects ? MaxEffectsEstimatedBytes : MaxActorEstimatedBytes))
                     throw new InvalidOperationException("Acceptance atlas residency exceeds fixed count/estimated-byte bound");
             }
         }

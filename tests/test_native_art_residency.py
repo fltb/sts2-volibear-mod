@@ -153,11 +153,11 @@ internal static class Program {
   Bound(f => f.Textures.Clear());
   Bound(f => { var texture = f.Textures[0]; f.Textures = Enumerable.Repeat(texture, 2049).ToList(); });
   Bound(f => { var atlas = ((Godot.AtlasTexture)f.Textures[0]).Atlas;
-   f.Textures = Enumerable.Range(0, 1025).Select(_ => (Godot.Texture2D)new Godot.AtlasTexture { Atlas = atlas }).ToList(); });
+   f.Textures = Enumerable.Range(0, 1299).Select(_ => (Godot.Texture2D)new Godot.AtlasTexture { Atlas = atlas }).ToList(); });
   Bound(f => ((Godot.CompressedTexture2D)((Godot.AtlasTexture)f.Textures[0]).Atlas!).Width = 4097);
   Bound(f => ((Godot.CompressedTexture2D)((Godot.AtlasTexture)f.Textures[0]).Atlas!).Height = 0);
   Bound(f => ((Godot.AtlasTexture)f.Textures[0]).Atlas!.ResourcePath = "res://foreign.png");
-  Bound(f => { f.Textures.Clear(); for (int i = 0; i < 33; i++) f.Textures.Add(new Godot.AtlasTexture {
+  Bound(f => { f.Textures.Clear(); for (int i = 0; i < 41; i++) f.Textures.Add(new Godot.AtlasTexture {
    Atlas = new Godot.CompressedTexture2D { ResourcePath = "res://VolibearArt/animations/atlases/idle_loop.png" }}); });
   Bound(f => { f.Textures.Clear(); for (int i = 0; i < 22; i++) f.Textures.Add(new Godot.AtlasTexture {
    Atlas = new Godot.CompressedTexture2D { Width = 4096, Height = 4096,
@@ -177,13 +177,13 @@ internal static class Program {
   Bound(f => { f.Textures.Clear(); for (int i = 0; i < 22; i++) f.Textures.Add(new Godot.AtlasTexture {
    Atlas = new Godot.CompressedTexture2D { Width = 2048, Height = 2048,
     ResourcePath = "res://VolibearArt/vfx/atlases/claw_slash.png" }}); }, true);
-  // Each template fits its own budget, but together they exceed the unchanged 2GiB ceiling.
+  // Each template fits its own budget, but together they exceed the combined atlas budget.
   Bound(f => {
-   f.Textures = Enumerable.Range(0, 20).Select(_ => (Godot.Texture2D)new Godot.AtlasTexture {
+   f.Textures = Enumerable.Range(0, 21).Select(_ => (Godot.Texture2D)new Godot.AtlasTexture {
     Atlas = new Godot.CompressedTexture2D { Width = 4096, Height = 4096,
      ResourcePath = "res://VolibearArt/animations/atlases/idle_loop.png" }}).ToList();
    var fx = (Godot.SpriteFrames)Godot.ResourceLoader.EffectsCached!;
-   fx.Textures = Enumerable.Range(0, 10).Select(_ => (Godot.Texture2D)new Godot.AtlasTexture {
+   fx.Textures = Enumerable.Range(0, 20).Select(_ => (Godot.Texture2D)new Godot.AtlasTexture {
     Atlas = new Godot.CompressedTexture2D { Width = 2048, Height = 2048,
      ResourcePath = "res://VolibearArt/vfx/atlases/claw_slash.png" }}).ToList();
   });
@@ -266,9 +266,9 @@ class NativeArtResidencyTests(unittest.TestCase):
                           'AssetCache', 'SetFrame', 'SetAnimation', 'AddFrame', 'Image.Create', 'GetImage('):
             self.assertNotIn(forbidden, source)
         self.assertIn('finally\n        {\n            held.Clear();', source)
-        self.assertIn('2L * 1024 * 1024 * 1024', source)
+        self.assertIn('MaxEstimatedBytes = MaxActorEstimatedBytes + 438L * 1024 * 1024', source)
 
-    def test_fixed_effects_allowlist_and_budgets_match_approved_inputs(self):
+    def test_actor_and_effects_allowlists_and_budgets_match_manifests(self):
         source = SOURCE.read_text(encoding='utf-8')
         block = source.split('EffectsAtlasPaths = new(new[] {', 1)[1].split('}.Select', 1)[0]
         allowed = set(re.findall(r'"([a-z_]+)"', block))
@@ -286,9 +286,26 @@ class NativeArtResidencyTests(unittest.TestCase):
             self.assertEqual(width, 2048)
             self.assertLessEqual(height, 1536)
             estimates.append(width * height * 6)
-        self.assertEqual(sum(estimates), 459276288)
         self.assertLess(sum(estimates), 512 * 1024 * 1024)
-        self.assertLess(1522532352 + sum(estimates), 2 * 1024 * 1024 * 1024)
+        self.assertEqual(sum(estimates), 438 * 1024 * 1024)
+
+        actor = source.split('AtlasPaths = new(new[] {', 1)[1].split('StringComparer.Ordinal);', 1)[0]
+        groups = actor.split('.Concat(new[] {')
+        total_frames = total_bytes = 0
+        for folder, group in zip(('clean', 'combat'), groups, strict=True):
+            directory = ROOT / 'assets/animation/animations' / folder
+            manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+            clips = manifest['clips'] + manifest.get('variants', [])
+            allowed = set(re.findall(r'"([a-z_]+)"', group))
+            self.assertEqual(allowed, {Path(clip['atlas']['image']).stem for clip in clips})
+            for clip in clips:
+                total_frames += clip['frame_count']
+                with (directory / clip['atlas']['image']).open('rb') as stream:
+                    width, height = struct.unpack('>II', stream.read(24)[16:24])
+                total_bytes += width * height * 6
+        self.assertIn(f'MaxFrameTextures = {total_frames}', source)
+        self.assertIn('MaxActorEstimatedBytes = 2052L * 1024 * 1024', source)
+        self.assertEqual(total_bytes, 2052 * 1024 * 1024)
         script = (ROOT / 'src/Volibear/Presentation/effects.gd').read_text(encoding='utf-8')
         uses = [line.strip() for line in script.splitlines() if re.search(r'\b_frames\b', line)]
         self.assertEqual(uses, ['var _frames: SpriteFrames',

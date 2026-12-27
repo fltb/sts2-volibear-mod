@@ -238,6 +238,22 @@ class CardFaceEvidenceTests(unittest.TestCase):
         self.assertEqual(coverage['executed_faces'],1);self.assertEqual(len(coverage['invalid']),1)
         self.assertFalse(coverage['release_pass'])
 
+    def test_fixed_costs_match_both_faces_in_the_approved_card_table(self):
+        fixture = Path(__file__).parent / 'fixtures/card_expectations.json'
+        for card in json.loads(fixture.read_text(encoding='utf-8'))['cards']:
+            code = card['card_id']
+            for row, face in zip(gate.ROWS[code], card['faces'], strict=True):
+                if face['cost'] != 'X':
+                    self.assertEqual(row[0], face['cost'], face['face_id'])
+
+    def test_starter_rewards_draw_each_time_and_pay_only_first_engage(self):
+        for case, count, energy in [('B04-base-plain', 1, 10), ('R09-base-plain', 3, 9)]:
+            row = synthetic(case)
+            self.assertEqual(len(row['history']['draws']), count)
+            self.assertEqual(row['after']['energy'], energy)
+            row['after']['energy'] -= 1
+            self.assertFalse(self.valid(row))
+
     def test_engage_and_lightning_cross_target_order_is_not_erased(self):
         for case in ('R09-base-plain','R09-upgrade-plain'):
             r=synthetic(case);damage=r['history']['damage']
@@ -294,17 +310,51 @@ class CardFaceEvidenceTests(unittest.TestCase):
         self.assertEqual([x['cardRef'] for x in r['batches']],[None,'source',None,'source'])
         r['batches'][0]['cardRef']='source';self.assertFalse(self.valid(r))
 
-    def test_thunder_claw_resolves_each_hit_but_attaches_domain_once(self):
+    def test_thunder_claw_opens_domain_after_all_hits(self):
         for face,hits in (('base',2),('upgrade',3)):
             r=synthetic(f'C05-{face}-conduction')
             self.assertTrue(self.valid(r))
             ordinary=[d for d in r['history']['damage'] if d['props']==8]
             self.assertEqual([d['hpLost'] for d in ordinary],[3]*hits)
-            self.assertEqual([b['amount'] for b in r['batches']],[3]+[3]*hits)
-            self.assertEqual([b['cardRef'] for b in r['batches']],['source']+[None]*hits)
-            self.assertEqual(r['after']['lightningCount'],1+hits)
+            self.assertEqual([b['amount'] for b in r['batches']],[3]*hits)
+            self.assertEqual([b['cardRef'] for b in r['batches']],[None]*hits)
+            self.assertEqual(r['after']['lightningCount'],hits)
             bad=deepcopy(r);bad['batches'].append(deepcopy(bad['batches'][0]))
             self.assertFalse(self.valid(bad))
+
+    def test_thunder_claw_storm_payoff_depends_on_prior_domain(self):
+        for face, branch, damage, block, energy, duration in (
+            ('base', 'storm', 10, 4, 9, 1),
+            ('upgrade', 'storm', 15, 6, 9, 1),
+            ('base', 'storm-domain', 13, 6, 9, 3),
+            ('upgrade', 'storm-domain', 18, 8, 10, 3),
+        ):
+            r = synthetic(f'C05-{face}-{branch}')
+            self.assertTrue(self.valid(r))
+            after = r['after']
+            self.assertEqual(500 - after['enemyHp'][0], damage)
+            self.assertEqual((after['block'], after['energy']), (block, energy))
+            self.assertEqual(after['powers']['DomainPower'], duration)
+            history = r['history']['sequence']
+            self.assertEqual(history[-1]['type'], 'DomainPower')
+            history.insert(0, history.pop())
+            self.assertFalse(self.valid(r))
+
+    def test_lightning_avatar_upgrade_reduces_cost_and_keeps_four_block_per_batch(self):
+        for face, cost in [('base', 1), ('upgrade', 0)]:
+            r = synthetic(f'R21-{face}-prior5')
+            self.assertEqual(r['payments'][0]['amount'], cost)
+            self.assertEqual(r['after']['block'], 20)
+            self.assertTrue(self.valid(r))
+
+    def test_aftershock_late_deployment_grants_one_energy_even_at_eight(self):
+        for face, paid in (('base', 9), ('upgrade', 10)):
+            for prior, bonus in ((2, 0), (3, 0), (4, 1), (5, 1), (8, 1)):
+                r = synthetic(f'U21-{face}-prior{prior}')
+                self.assertTrue(self.valid(r))
+                self.assertEqual(r['after']['energy'], paid + bonus)
+                r['after']['energy'] += 1
+                self.assertFalse(self.valid(r))
 
     def test_random_multihit_retains_all_hits_and_never_retargets_a_dead_enemy(self):
         for face,hits in (('base',3),('upgrade',4)):
@@ -431,7 +481,7 @@ class CardFaceEvidenceTests(unittest.TestCase):
         broken=deepcopy(r);broken['response']=None;self.assertFalse(self.valid(broken))
         broken=deepcopy(r);broken['response']['effects'][0]['autoPlay']=True;self.assertFalse(self.valid(broken))
         broken=deepcopy(r);broken['response']['payments']=[];self.assertFalse(self.valid(broken))
-        for face,energy,block in (('base',9,10),('upgrade',10,15)):
+        for face,energy,block in (('base',9,8),('upgrade',10,13)):
             r=synthetic(f'U21-{face}-second-instance');self.assertEqual(r['response']['after']['energy'],energy)
             r['response']['after']['energy']-=1;self.assertFalse(self.valid(r))
             r=synthetic(f'U34-{face}-second-instance');self.assertEqual(r['response']['after']['block'],block)

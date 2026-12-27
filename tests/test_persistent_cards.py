@@ -11,6 +11,8 @@ from pathlib import Path
 import re
 import unittest
 
+from test_direct_cards import CARD_TEXT
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/Volibear/Content/Cards/PersistentEffects.cs"
 POWERS = ROOT / "src/Volibear/Core/PersistentPowers.cs"
@@ -25,14 +27,14 @@ def classes(text: str) -> dict[str, str]:
                            interfaces + r"\s*\{(.*?)(?=\n\[BaseLib|\Z)", text, re.S))
 
 
-def render(body: str, upgraded: bool) -> str:
+def render(code: str, body: str, upgraded: bool) -> str:
     values = {}
     for kind, explicit, number in re.findall(r'new (\w+Var)(?:<\w+>)?\((?:"(\w+)",\s*)?(\d+)(?:m)?(?:\s*[,\)])', body):
         values[explicit or kind.removesuffix("Var")] = int(number)
     if upgraded:
         for key, delta in re.findall(r'UpgradeVar\("(\w+)",\s*(-?\d+)m\)', body):
             values[key] += int(delta)
-    text = re.search(r'new CardLoc\("[^"]+",\s*"([^"]+)"\)', body)[1]
+    text = CARD_TEXT[f'VOLIBEAR_{code}.description']
     text = re.sub(r"\{(\w+):diff\(\)\}", lambda m: str(values[m[1]]), text)
     return re.sub(r"\{IfUpgraded:show:([^}]*)\}", lambda m: m[1] if upgraded else "", text)
 
@@ -65,7 +67,7 @@ class PersistentCardContracts(unittest.TestCase):
                 self.assertEqual(portrait, code.lower())
                 delta = sum(map(int, re.findall(r'EnergyCost\.UpgradeBy\((-?\d+)\)', body)))
                 self.assertEqual([int(cost), int(cost) + delta], self.canonical[code]["cost"])
-                self.assertEqual(re.search(r'new CardLoc\("([^"]+)"', body)[1], self.canonical[code]["name"])
+                self.assertEqual(CARD_TEXT[f'VOLIBEAR_{code}.title'], self.canonical[code]["name"])
 
     def test_all_24_faces_match_frozen_text(self):
         for code, body in self.cards.items():
@@ -73,7 +75,7 @@ class PersistentCardContracts(unittest.TestCase):
                 with self.subTest(card=code, upgraded=upgraded):
                     face = self.fixture[code]['faces'][int(upgraded)]
                     self.assertEqual(face['rules_text_zh'], self.canonical[code][key])
-                    self.assertEqual(render(body, upgraded), face['display_text_zh'])
+                    self.assertEqual(render(code, body, upgraded), face['display_text_zh'])
 
     def test_executable_source_order_not_prose_order(self):
         # Hand-selected from cards/{uncommon,rare,domain,storm}.ts compositions.
@@ -104,10 +106,11 @@ class PersistentCardContracts(unittest.TestCase):
         self.assertIn("protected override object InitInternalData() => new State()", self.powers)
         self.assertIn("Data.Subscription?.Dispose()", self.powers)
 
-    def test_global_even_batches_and_single_deployment_bonus(self):
+    def test_every_four_batches_and_single_deployment_bonus(self):
         body = self.powers.split("public sealed class ThunderAftershockPower", 1)[1].split("[BaseLib", 1)[0]
-        self.assertIn("LightningBatches.GetTurnCount(Owner) >= 2", body)
-        self.assertIn("receipt.CountThisTurn % 2 == 0", body)
+        self.assertIn("const int BatchesPerEnergy = 4", body)
+        self.assertIn("LightningBatches.GetTurnCount(Owner) >= BatchesPerEnergy", body)
+        self.assertIn("receipt.CountThisTurn % BatchesPerEnergy == 0", body)
         self.assertNotRegex(body, r"\b(?:for|while)\s*\(")
         self.assertNotIn("UnblockedDamage", body)
         self.assertIn("PlayerCmd.GainEnergy(1m", body)

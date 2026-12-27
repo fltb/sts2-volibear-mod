@@ -379,7 +379,6 @@
       "reward_pool": true,
       "play_target": "single_enemy",
       "requirement_refs": [
-        "docs/BALANCE_UPDATE_2026-11-10.md#C05",
         "reference/bear-forge/docs/volibear/cards_s2.json#C05",
         "reference/bear-forge/docs/volibear/CARDS.md#C05",
         "reference/bear-forge/docs/volibear/DEVELOPMENT.md"
@@ -389,12 +388,12 @@
           "face_id": "C05",
           "upgrade": false,
           "cost": 1,
-          "rules_text_zh": "领域1。造成3伤害，重复2次。",
-          "display_text_zh": "领域1。造成3伤害，共2次。",
+          "rules_text_zh": "造成3伤害，重复2次。领域1。",
+          "display_text_zh": "造成3伤害，共2次。领域1。",
           "numeric_literals": [
-            1,
             3,
-            2
+            2,
+            1
           ],
           "self_exhaust": false,
           "keywords": [
@@ -405,12 +404,12 @@
           "face_id": "C05+",
           "upgrade": true,
           "cost": 1,
-          "rules_text_zh": "领域1。造成3伤害，重复3次。",
-          "display_text_zh": "领域1。造成3伤害，共3次。",
+          "rules_text_zh": "造成3伤害，重复3次。领域1。",
+          "display_text_zh": "造成3伤害，共3次。领域1。",
           "numeric_literals": [
-            1,
             3,
-            3
+            3,
+            1
           ],
           "self_exhaust": false,
           "keywords": [
@@ -1942,7 +1941,6 @@
       "reward_pool": true,
       "play_target": "single_enemy",
       "requirement_refs": [
-        "docs/BALANCE_UPDATE_2026-11-10.md#U20",
         "reference/bear-forge/docs/volibear/cards_s2.json#U20",
         "reference/bear-forge/docs/volibear/CARDS.md#U20",
         "reference/bear-forge/docs/volibear/DEVELOPMENT.md"
@@ -1952,11 +1950,11 @@
           "face_id": "U20",
           "upgrade": false,
           "cost": 1,
-          "rules_text_zh": "造成10伤害。若上一张打出的是攻击牌，获得2能量。消耗。",
-          "display_text_zh": "造成10伤害。若上一张打出的是攻击牌，获得2能量。消耗。",
+          "rules_text_zh": "造成10伤害。若上一张打出的是攻击牌，获得1能量。消耗。",
+          "display_text_zh": "造成10伤害。若上一张打出的是攻击牌，获得1能量。消耗。",
           "numeric_literals": [
             10,
-            2
+            1
           ],
           "self_exhaust": true,
           "keywords": []
@@ -1965,11 +1963,11 @@
           "face_id": "U20+",
           "upgrade": true,
           "cost": 1,
-          "rules_text_zh": "造成14伤害。若上一张打出的是攻击牌，获得2能量。",
-          "display_text_zh": "造成14伤害。若上一张打出的是攻击牌，获得2能量。",
+          "rules_text_zh": "造成14伤害。若上一张打出的是攻击牌，获得1能量。",
+          "display_text_zh": "造成14伤害。若上一张打出的是攻击牌，获得1能量。",
           "numeric_literals": [
             14,
-            2
+            1
           ],
           "self_exhaust": false,
           "keywords": []
@@ -1993,12 +1991,12 @@
           "face_id": "U21",
           "upgrade": false,
           "cost": 1,
-          "rules_text_zh": "本回合每累计2次雷伤，获得1能量。部署时本回合已有至少2次雷伤，立即获得1能量。",
-          "display_text_zh": "每回合每累计造成2次雷伤，获得1能量。打出时，若本回合已造成至少2次雷伤，立即获得1能量。",
+          "rules_text_zh": "每回合每累计4次雷伤，获得1能量。部署时本回合已有至少4次雷伤，立即获得1能量。",
+          "display_text_zh": "每回合每累计造成4次雷伤，获得1能量。打出时，若本回合已造成至少4次雷伤，立即获得1能量。",
           "numeric_literals": [
-            2,
+            4,
             1,
-            2,
+            4,
             1
           ],
           "self_exhaust": false,
@@ -2010,12 +2008,12 @@
           "face_id": "U21+",
           "upgrade": true,
           "cost": 0,
-          "rules_text_zh": "本回合每累计2次雷伤，获得1能量。部署时本回合已有至少2次雷伤，立即获得1能量。",
-          "display_text_zh": "每回合每累计造成2次雷伤，获得1能量。打出时，若本回合已造成至少2次雷伤，立即获得1能量。",
+          "rules_text_zh": "每回合每累计4次雷伤，获得1能量。部署时本回合已有至少4次雷伤，立即获得1能量。",
+          "display_text_zh": "每回合每累计造成4次雷伤，获得1能量。打出时，若本回合已造成至少4次雷伤，立即获得1能量。",
           "numeric_literals": [
-            2,
+            4,
             1,
-            2,
+            4,
             1
           ],
           "self_exhaust": false,
@@ -2465,12 +2463,12 @@
           "face_id": "U34",
           "upgrade": false,
           "cost": 1,
-          "rules_text_zh": "获得4格挡。每造成1次雷伤，获得3格挡。",
-          "display_text_zh": "获得4格挡。每造成1次雷伤，获得3格挡。",
+          "rules_text_zh": "获得4格挡。每造成1次雷伤，获得2格挡。",
+          "display_text_zh": "获得4格挡。每造成1次雷伤，获得2格挡。",
           "numeric_literals": [
             4,
             1,
-            3
+            2
           ],
           "self_exhaust": false,
           "keywords": [
@@ -2481,12 +2479,12 @@
           "face_id": "U34+",
           "upgrade": true,
           "cost": 1,
-          "rules_text_zh": "获得7格挡。每造成1次雷伤，获得4格挡。",
-          "display_text_zh": "获得7格挡。每造成1次雷伤，获得4格挡。",
+          "rules_text_zh": "获得7格挡。每造成1次雷伤，获得3格挡。",
+          "display_text_zh": "获得7格挡。每造成1次雷伤，获得3格挡。",
           "numeric_literals": [
             7,
             1,
-            4
+            3
           ],
           "self_exhaust": false,
           "keywords": [
@@ -4653,12 +4651,12 @@
         {
           "event": "block_granted",
           "instance_id": "U34-base-1",
-          "amount": 3
+          "amount": 2
         },
         {
           "event": "block_granted",
           "instance_id": "U34-base-2",
-          "amount": 3
+          "amount": 2
         }
       ],
       "expected_state": {
@@ -4673,7 +4671,7 @@
           7
         ],
         "lightning_count": 1,
-        "player_block": 6
+        "player_block": 4
       },
       "expected_identity_relations": [],
       "comparison_mode": "exact_projection",

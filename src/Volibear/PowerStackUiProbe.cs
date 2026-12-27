@@ -118,7 +118,7 @@ internal static class PowerStackUiProbe
             await Play(plusArmor);
             var armor = owner.Powers.OfType<ThunderArmorPower>().ToArray();
             introduced.AddRange(armor);
-            Need(armor.Select(p => p.Amount).SequenceEqual(new[] { 3, 4 }), "two paid armor instances retained");
+            Need(armor.Select(p => p.Amount).SequenceEqual(new[] { 2, 3 }), "two paid armor instances retained");
             Record("armor-paid-mixed", typeof(ThunderArmorPower));
             await Capture("armor-mixed", armor[0]);
             int blockBefore = owner.Block;
@@ -127,10 +127,10 @@ internal static class PowerStackUiProbe
             await Play(combat.CreateCard<Volibear_C24>(player));
             var blockGains = CombatManager.Instance.History.Entries.Skip(historyBefore).OfType<BlockGainedEntry>()
                 .Where(entry => ReferenceEquals(entry.Receiver, owner)).Select(entry => entry.Amount).ToArray();
-            Need(blockGains.SequenceEqual(new[] { 3, 4 }), "two independent native block gains retained");
+            Need(blockGains.SequenceEqual(new[] { 2, 3 }), "two independent native block gains retained");
             int blockAfter = owner.Block;
             int lightningAfter = LightningBatches.GetTurnCount(owner);
-            Need(blockAfter - blockBefore == 7 && lightningAfter - lightningBefore == 1, "mixed armor grants 3+4 on one actual lightning batch");
+            Need(blockAfter - blockBefore == 5 && lightningAfter - lightningBefore == 1, "mixed armor grants 2+3 on one actual lightning batch");
             Record("armor-after-lightning", typeof(ThunderArmorPower));
             await PowerCmd.Remove(armor[0]);
             await Frame();

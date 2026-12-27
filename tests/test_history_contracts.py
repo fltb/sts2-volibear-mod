@@ -32,7 +32,7 @@ class HistoryCardContracts(unittest.TestCase):
         self.assertNotIn('TryModifyEnergyCostInCombat', collapse)
         self.assertNotIn('ITargetCostCard', collapse)
         unstoppable = source.split('public sealed class Volibear_U20', 1)[1].split('[BaseLib.Utils.Attributes.CustomID', 1)[0]
-        self.assertIn('new DynamicVar("Energy", 2m)', unstoppable)
+        self.assertIn('new DynamicVar("Energy", 1m)', unstoppable)
         self.assertNotIn('UpgradeVar("Energy"', unstoppable)
         self.assertIn('RemoveKeyword(CardKeyword.Exhaust)', unstoppable)
 

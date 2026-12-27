@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import unittest
 
-from test_direct_cards import classes, literal_vars, append_native_keywords
+from test_direct_cards import CARD_TEXT, classes, literal_vars, append_native_keywords
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/Volibear/Content/Cards/ControlledEffects.cs"
@@ -14,12 +14,12 @@ IDS = set("C04 C06 C07 C13 C15 C17 U13 U15 U17 R05 R08 R10 R17 R25 R31 U31".spli
 TARGETS = {"AnyEnemy": "single_enemy", "AllEnemies": "all_enemies", "Self": "self", "RandomEnemy": "random_enemy"}
 
 
-def render(body: str, upgraded: bool) -> str:
+def render(code: str, body: str, upgraded: bool) -> str:
     values = literal_vars(body)
     if upgraded:
         for key, delta in re.findall(r'UpgradeVar\("(\w+)",\s*(-?\d+)m\)', body):
             values[key] += int(delta)
-    description = re.search(r'new CardLoc\("[^"]+",\s*"([^"]+)"', body)[1]
+    description = CARD_TEXT[f'VOLIBEAR_{code}.description']
     description = re.sub(r"\{IfUpgraded:show:([^{}]+)\}", lambda m: m[1] if upgraded else "", description)
     text = re.sub(r"\{(\w+):diff\(\)\}", lambda m: str(values[m[1]]), description)
     return append_native_keywords(text, body, upgraded)
@@ -51,14 +51,14 @@ class ControlledCardSourceContracts(unittest.TestCase):
                     delta = sum(map(int, re.findall(r'EnergyCost\.UpgradeBy\((-?\d+)\)', body)))
                     costs = [int(cost), int(cost) + delta]
                 self.assertEqual(costs, self.canonical[code]["cost"])
-                self.assertEqual(re.search(r'new CardLoc\("([^"]+)"', body)[1], self.canonical[code]["name"])
+                self.assertEqual(CARD_TEXT[f'VOLIBEAR_{code}.title'], self.canonical[code]["name"])
         self.assertEqual(set(re.findall(r'class Volibear_(\w+) : VolibearCard, INativeLightningSpell', self.text)), {"R17"})
 
     def test_all_32_faces_and_exhaust_bits_match_frozen_contracts(self):
         for code, body in self.cards.items():
             for upgraded, key in [(False, "base"), (True, "upgraded")]:
                 with self.subTest(card=code, upgraded=upgraded):
-                    actual = render(body, upgraded)
+                    actual = render(code, body, upgraded)
                     face = self.fixture[code]["faces"][int(upgraded)]
                     self.assertEqual(face["rules_text_zh"], self.canonical[code][key])
                     self.assertEqual(actual, face["display_text_zh"])

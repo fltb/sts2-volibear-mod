@@ -11,6 +11,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+CARD_TEXT = json.loads((ROOT / 'assets/localization/zhs/cards.json').read_text(encoding='utf-8'))
 SOURCE = ROOT / "src/Volibear/Content/Cards/DirectEffects.cs"
 IDS = set("""C01 C02 C03 C05 C08 C09 C10 C11 C12 C18 C21 C22 C24 C26
 U05 U06 U23 U24 U27 U28 U29 U35 U36 U37 U40 R01 R07 R09 R12 R13 R21 R23 R24""".split())
@@ -37,12 +38,12 @@ def append_native_keywords(text: str, body: str, upgraded: bool) -> str:
     return text + ('消耗。' if exhaust else '')
 
 
-def render(body: str, upgraded: bool) -> str:
+def render(code: str, body: str, upgraded: bool) -> str:
     values = literal_vars(body)
     if upgraded:
         for key, delta in re.findall(r'UpgradeVar\("(\w+)",\s*(-?\d+)m\)', body):
             values[key] += int(delta)
-    description = re.search(r'new CardLoc\("[^"]+",\s*"([^"]+)"\)', body)[1]
+    description = CARD_TEXT[f'VOLIBEAR_{code}.description']
     text = re.sub(r"\{(\w+):diff\(\)\}", lambda m: str(values[m[1]]), description)
     return append_native_keywords(text, body, upgraded)
 
@@ -72,14 +73,14 @@ class DirectCardSourceContracts(unittest.TestCase):
                 self.assertEqual(TARGETS[target], expected["play_target"])
                 delta = sum(map(int, re.findall(r'EnergyCost\.UpgradeBy\((-?\d+)\)', body)))
                 self.assertEqual([int(cost), int(cost) + delta], self.canonical[code]["cost"])
-                title = re.search(r'new CardLoc\("([^"]+)"', body)[1]
+                title = CARD_TEXT[f'VOLIBEAR_{code}.title']
                 self.assertEqual(title, self.canonical[code]["name"])
 
     def test_all_66_localized_faces_match_canonical_without_relaxation(self):
         for code, body in self.cards.items():
             for upgraded, key in [(False, "base"), (True, "upgraded")]:
                 with self.subTest(card=code, upgraded=upgraded):
-                    actual = render(body, upgraded)
+                    actual = render(code, body, upgraded)
                     face = self.fixture[code]["faces"][int(upgraded)]
                     self.assertEqual(face["rules_text_zh"], self.canonical[code][key])
                     self.assertEqual(actual, face["display_text_zh"])
@@ -106,7 +107,7 @@ class DirectCardSourceContracts(unittest.TestCase):
 
     def test_composition_source_order_and_real_receipts(self):
         sequences = {
-            "C05": ["await DomainPower.Open", "await DirectEffects.Attack"],
+            "C05": ["await DirectEffects.Attack", "await DomainPower.Open"],
             "C10": ["await DirectEffects.Block", "await DirectEffects.Engage", "await DirectEffects.Attack"],
             "C18": ["await DomainPower.Open", "await DirectEffects.WeakAll"],
             "C21": ["await DirectEffects.Block", "await DomainPower.Open", "await DirectEffects.Draw"],

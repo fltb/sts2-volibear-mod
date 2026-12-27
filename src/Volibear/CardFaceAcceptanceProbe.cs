@@ -52,7 +52,7 @@ internal static class CardFaceAcceptanceProbe
         "B03" => ["plain","lethal"],
         "C02" or "U06" => ["plain","lethal","domain","conduction"],
         "C09" or "C22" => ["plain","domain","conduction"],
-        "C05" => ["plain","conduction"],
+        "C05" => ["plain","domain","conduction","storm","storm-domain"],
         "C06" => ["plain","strength","domain","conduction","kill-retarget"],
         "U07" => ["plain","strength","domain","conduction"],
         "U08" => ["plain","marked","marked-strength"],
@@ -71,7 +71,7 @@ internal static class CardFaceAcceptanceProbe
         "C24" => ["plain","strength","weak","vulnerable"],
         "U31" => ["x0","x1","x3","x0-replay","x1-replay","x3-replay"],
         "R17" => ["x0","x1","x3"],
-        "U21" => ["plain","prior1","prior2","prior5","second-instance"],
+        "U21" => ["plain","prior1","prior2","prior3","prior4","prior5","prior8","second-instance"],
         "C26" or "U27" or "U36" or "U38" or "U40" or "R21" or "R24" => ["plain","prior1","prior2","prior5"],
         "R23" => ["plain","blocked"],
         "C07" => ["plain","empty","full-hand"],
@@ -270,6 +270,8 @@ internal static class CardFaceAcceptanceProbe
             foreach (var enemy in enemies) await CreatureCmd.SetMaxAndCurrentHp(enemy,500m);
             var fixtureContext = new ThrowingPlayerChoiceContext();
             int prior = branch.StartsWith("prior") ? int.Parse(branch[5..]) : 0;
+            // The three hits of R23 then cross the fourth-batch boundary for both instances.
+            if (id == "U21" && branch == "second-instance") prior = 1;
             for (int i = 0; i < prior; i++) await LightningCmd.DealAllEnemies(fixtureContext,owner,1m);
             if (branch == "lethal") await CreatureCmd.SetMaxAndCurrentHp(enemies[0],id switch { "B01" => upgraded ? 9 : 6, "B03" => upgraded ? 11 : 8, "C02" => upgraded ? 8 : 6, _ => upgraded ? 11 : 8 });
             if (branch == "kill-retarget")
@@ -286,13 +288,19 @@ internal static class CardFaceAcceptanceProbe
             {
                 if (id == "U02") await PowerCmd.Apply<StormConductionPower>(fixtureContext,owner,upgraded ? 3m : 2m,owner,null);
                 else if (id == "U21") await PowerCmd.Apply<ThunderAftershockPower>(fixtureContext,owner,1m,owner,null);
-                else if (id == "U34") await PowerCmd.Apply<ThunderArmorPower>(fixtureContext,owner,upgraded ? 4m : 3m,owner,null);
+                else if (id == "U34") await PowerCmd.Apply<ThunderArmorPower>(fixtureContext,owner,upgraded ? 3m : 2m,owner,null);
                 else await StormChargePower.Gain(fixtureContext,owner,upgraded ? 3 : 2);
             }
             if (branch == "conduction") await PowerCmd.Apply<StormConductionPower>(fixtureContext,owner,3m,owner,null);
             if (branch.EndsWith("replay")) await PowerCmd.Apply<NextAttackReplayPower>(fixtureContext,owner,1m,owner,null);
             if (branch == "charge") await StormChargePower.Gain(fixtureContext,owner,2);
-            if (branch == "domain") await DomainPower.Open(fixtureContext,owner,2);
+            if (branch is "storm" or "storm-domain")
+            {
+                await PowerCmd.Apply<StormConductionPower>(fixtureContext, owner, 2m, owner, null);
+                await PowerCmd.Apply<ThunderArmorPower>(fixtureContext, owner, 2m, owner, null);
+                await PowerCmd.Apply<ThunderAftershockPower>(fixtureContext, owner, 1m, owner, null);
+            }
+            if (branch is "domain" or "storm-domain") await DomainPower.Open(fixtureContext,owner,2);
             if (branch is "injured" or "overkill") await CreatureCmd.SetCurrentHp(owner,70m);
             if (branch == "overkill") await CreatureCmd.SetMaxAndCurrentHp(enemies[0],upgraded ? 29m : 22m);
             // Fixtures set initial state only; the queued production card owns damage and healing.

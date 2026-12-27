@@ -249,7 +249,7 @@ internal static class CardLifecycleAcceptanceProbe
                 case "U25": await PowerCmd.Apply<PreyStillStandsPower>(Choices, Owner, upgraded ? 2 : 1, Owner, null); break;
                 case "U26": case "U26-extra": await PowerCmd.Apply<GrowingFuryPower>(Choices, Owner, strength, Owner, null); break;
                 case "U32": await PowerCmd.Apply<WelcomeThunderPower>(Choices, Owner, upgraded ? 2 : 1, Owner, null); break;
-                case "U34": await PowerCmd.Apply<ThunderArmorPower>(Choices, Owner, upgraded ? 4 : 3, Owner, null); break;
+                case "U34": await PowerCmd.Apply<ThunderArmorPower>(Choices, Owner, upgraded ? 3 : 2, Owner, null); break;
                 case "R16": await PowerCmd.Apply<BattleBodyPower>(Choices, Owner, 1, Owner, null); break;
                 case "R18": await PowerCmd.Apply<ThunderPoolPower>(Choices, Owner, upgraded ? 6 : 4, Owner, null); break;
                 default: throw new InvalidOperationException("No fixture ability mapping");
@@ -285,6 +285,11 @@ internal static class CardLifecycleAcceptanceProbe
         string trigger = code is "U04" or "U19" or "R18" or "U03" or "R02" ? "B04" : code is "U21" or "U34" or "U29" ? "C24" : "B01";
         await Play(trigger, prefix + "-first", trigger == "C24" ? -1 : 0);
         await Play(code == "R16" ? "B04" : trigger, prefix + "-second", trigger == "C24" ? -1 : code is "U04" or "U19" or "R18" or "U03" or "R02" ? 1 : 0);
+        if (code == "U21")
+        {
+            await Play("C24", prefix + "-third");
+            await Play("C24", prefix + "-fourth");
+        }
         if (code == "R16") await Play("B02", prefix + "-skill-replay", replay: 1);
         if (code is "U25" or "U26" or "U26-extra")
         {

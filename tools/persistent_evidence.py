@@ -13,7 +13,7 @@ PERSISTENT_CASES = ('PP-U21-deploy-at-three', 'PP-U21-two-independent', 'PP-U26-
 ADDITIONAL_CASES = ('PP-U02-instances','PP-U02-domain-order','PP-U03-min-stack','PP-U03-other-retention','PP-U03-clamp-priority',
                     'PP-R16-positive-own-block','PP-R16-attack-block-excluded','PP-R16-passive-block-excluded','PP-U34-per-batch')
 ENGAGEMENT_CASES = ('PP-U04-independent-first','PP-U19-draw-before-extend','PP-R18-independent-batches')
-SPECIAL_CASES = ('PP-U25-live-finish-count','PP-U32-max-coupon')
+SPECIAL_CASES = ('PP-U25-live-finish-count','PP-U32-max-coupon','PP-U20-storm-chain')
 PERSISTENT_CASES += ADDITIONAL_CASES + ENGAGEMENT_CASES + SPECIAL_CASES
 FIXTURE = Path(__file__).resolve().parents[1] / 'tests/fixtures/persistent_power_cases.json'
 
@@ -274,7 +274,7 @@ def _additional(r,token,case):
         if case=='PP-U03-other-retention':powers.append(('BarricadePower',1));setup.append(app('BarricadePower',1))
         if case=='PP-U03-clamp-priority':setup.append(app('SturdyClamp.Obtain',1))
     elif case=='PP-U34-per-batch':
-        powers=[('ThunderArmorPower',3),('ThunderArmorPower',4)];setup=[app(t,n) for t,n in powers]
+        powers=[('ThunderArmorPower',2),('ThunderArmorPower',3)];setup=[app(t,n) for t,n in powers]
         block1=oracle['block'];count=oracle['lightning_count'];enemyBlock0=[10]*3;enemyBlock1=[9]*3;batch_specs=[(1,0,None,1)]
     elif case in ('PP-R16-positive-own-block','PP-R16-attack-block-excluded'):
         powers=[('BattleBodyPower',2)];setup=[app('BattleBodyPower',2)];replay=1;block1=oracle['block']
@@ -443,6 +443,29 @@ def _special(r,token,case):
             _need(_eq(row,dict(cardRef=name,index=0,count=1,playId=identity,ordinal=i,strength=0,storm=0)))
         _need(len(playids)==len(set(playids)))
         return playids
+    if case == 'PP-U20-storm-chain':
+        _need(r['eliminated'] == [])
+        names = ['opener'] + ['A', 'refund', 'B', 'refund'] * 2
+        pre(names)
+        _need(_eq(r['energyHistory'], [1] * len(names)))
+        _need(_eq(r['playHistory'], [dict(cardRef=name, index=0, count=1, autoPlay=False, spent=1) for name in names]))
+        _need(len(d) == 5 and len(r['drawHistory']) == 8)
+        for i, row in enumerate(d):
+            hand, other = ('A', 'B') if i % 2 == 0 else ('B', 'A')
+            expected = {key: values[i] for key, values in oracle.items()}
+            _need(_eq(row, dict(**expected, turn=1, hand=[hand], draw=[], discard=[other, 'refund'])))
+            if i:
+                draws = r['drawHistory'][2*i-2:2*i]
+                _need(_eq(sorted(draws, key=lambda x: x['cardRef']),
+                          [dict(cardRef=name, fromHandDraw=False) for name in (hand, 'refund')]))
+        damage = [hit(ids[0], 6, 'opener')]
+        for i, name in enumerate(names[1:]):
+            damage.append(hit(ids[0], 14 if name == 'refund' else 10, name))
+            if i >= 2:
+                for amount, source in ((3, name), (2, None)):
+                    damage.extend(dict(hit(target, amount, source), props=4) for target in ids)
+        _need(_eq(r['damageHistory'], damage))
+        return True
     if nested:
         _need(set(d)==set('before after allowanceBefore allowanceAfter finishes cards'.split()))
         _need(_eq(r['eliminated'],[dict(enemy=e,hp=0,dead=True,stillHittable=False) for e in ids[1:]]))

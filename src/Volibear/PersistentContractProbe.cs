@@ -82,7 +82,7 @@ internal static class PersistentContractProbe
         {
             var token = System.Environment.GetEnvironmentVariable("VOLIBEAR_TEST_TOKEN");
             var variant = System.Environment.GetEnvironmentVariable("VOLIBEAR_TEST_PERSISTENT_CASE");
-            if (!string.IsNullOrWhiteSpace(token) && variant is ("PP-U25-live-finish-count" or "PP-U32-max-coupon"))
+            if (!string.IsNullOrWhiteSpace(token) && variant is ("PP-U20-storm-chain" or "PP-U25-live-finish-count" or "PP-U32-max-coupon"))
             {
                 await Special(state, token, variant);
                 return;
@@ -294,6 +294,64 @@ internal static class PersistentContractProbe
         }
     }
 
+    // Reuse the same three cards through real draws and shuffles, including the
+    // unpowered pair. Only the initial fixture sets energy or moves cards.
+    private static async Task<object> StormChain(CombatState state, Player player, Creature target, PlayerChoiceContext context)
+    {
+        var pcs = player.PlayerCombatState!;
+        var owner = player.Creature;
+        foreach (var card in pcs.DrawPile.Cards.ToArray())
+            await CardPileCmd.Add(card, PileType.Exhaust, skipVisuals: true);
+
+        var opener = state.CreateCard<Volibear_B01>(player);
+        var first = state.CreateCard<Volibear_C20>(player);
+        var second = state.CreateCard<Volibear_C20>(player);
+        var refund = state.CreateCard<Volibear_U20>(player);
+        CardCmd.Upgrade(refund);
+        Cards.Add(opener, "opener");
+        Cards.Add(first, "A");
+        Cards.Add(second, "B");
+        Cards.Add(refund, "refund");
+
+        async Task Play(CardModel card)
+        {
+            if (!pcs.Hand.Cards.Contains(card)) throw new InvalidOperationException("Missing draw: " + CardRef(card));
+            var action = new PlayCardAction(card, target);
+            RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(action);
+            await action.CompletionTask;
+            if (action.Exception is not null) throw new InvalidOperationException("Storm chain action failed", action.Exception);
+        }
+
+        await CardPileCmd.Add(opener, pcs.Hand);
+        await Play(opener);
+        await CardPileCmd.Add(opener, PileType.Exhaust, skipVisuals: true);
+        await CardPileCmd.Add(first, pcs.Hand);
+        await CardPileCmd.Add(second, PileType.Discard);
+        await CardPileCmd.Add(refund, PileType.Discard);
+
+        object Snapshot() => new {
+            turn = pcs.TurnNumber, energy = pcs.Energy, block = owner.Block, hp = target.CurrentHp,
+            lightning = LightningBatches.GetTurnCount(owner),
+            hand = pcs.Hand.Cards.Select(CardRef).ToArray(), draw = pcs.DrawPile.Cards.Select(CardRef).ToArray(),
+            discard = pcs.DiscardPile.Cards.Select(CardRef).OrderBy(id => id, StringComparer.Ordinal).ToArray()
+        };
+        var states = new List<object> { Snapshot() };
+        for (int pair = 0; pair < 4; pair++)
+        {
+            if (pair == 1)
+            {
+                await PowerCmd.Apply<StormConductionPower>(context, owner, 2, owner, null);
+                await PowerCmd.Apply<ThunderArmorPower>(context, owner, 2, owner, null);
+                await PowerCmd.Apply<ThunderAftershockPower>(context, owner, 1, owner, null);
+                await DomainPower.Open(context, owner, 1);
+            }
+            await Play(pair % 2 == 0 ? first : second);
+            await Play(refund);
+            states.Add(Snapshot());
+        }
+        return states;
+    }
+
     private static async Task Special(CombatState state, string token, string variant)
     {
         if (MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn) throw new InvalidOperationException("Native only");
@@ -306,8 +364,9 @@ internal static class PersistentContractProbe
         foreach (var card in pcs.Hand.Cards.ToArray()) await CardPileCmd.Add(card, PileType.Draw);
         var removedRelics = player.Relics.Select(r => r.GetType().Name).ToArray();
         foreach (var relic in player.Relics.ToArray()) await RelicCmd.Remove(relic);
-        foreach (var enemy in enemies) await CreatureCmd.SetMaxAndCurrentHp(enemy, 100);
-        await PlayerCmd.SetEnergy(3, player);
+        bool stormChain = variant == "PP-U20-storm-chain";
+        foreach (var enemy in enemies) await CreatureCmd.SetMaxAndCurrentHp(enemy, stormChain ? 500 : 100);
+        await PlayerCmd.SetEnergy(stormChain ? 4 : 3, player);
         bool nested = variant == "PP-U25-live-finish-count";
         var eliminated = new List<object>();
         if (nested)
@@ -323,7 +382,9 @@ internal static class PersistentContractProbe
             targetCount = AttackHistory.TargetAttackCount(player, enemies[0]), lightning = LightningBatches.GetTurnCount(owner) };
         object? special;
         int boundary = CombatManager.Instance.History.Entries.Count();
-        if (nested)
+        if (stormChain)
+            special = await StormChain(state, player, enemies[0], context);
+        else if (nested)
         {
             var prey = await PowerCmd.Apply<PreyStillStandsPower>(context, owner, 1, owner, null)
                 ?? throw new InvalidOperationException("Prey not applied");
@@ -597,7 +658,7 @@ internal static class PersistentContractProbe
         }
         else if (variant == "PP-U34-per-batch")
         {
-            await Apply<ThunderArmorPower>(3); await Apply<ThunderArmorPower>(4);
+            await Apply<ThunderArmorPower>(2); await Apply<ThunderArmorPower>(3);
             foreach (var enemy in enemies) await CreatureCmd.GainBlock(enemy, 10, ValueProp.Unpowered, null);
         }
         else if (variant is "PP-R16-positive-own-block" or "PP-R16-attack-block-excluded")

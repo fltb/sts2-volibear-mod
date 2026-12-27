@@ -124,7 +124,7 @@ public sealed class Volibear_U32 : VolibearCard
 public sealed class Volibear_U34 : VolibearCard
 {
     public Volibear_U34() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self, "u34") { }
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(4m, Move), new DynamicVar("Armor", 3m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(4m, Move), new DynamicVar("Armor", 2m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await DirectEffects.Block(this, play, Value("Block"));

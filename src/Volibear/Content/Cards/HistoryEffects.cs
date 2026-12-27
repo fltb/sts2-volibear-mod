@@ -60,7 +60,7 @@ public sealed class Volibear_U20 : VolibearCard
 {
     public Volibear_U20() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy, "u20") { }
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10m, Move), new DynamicVar("Energy", 2m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10m, Move), new DynamicVar("Energy", 1m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         // This snapshot survives effect replay and nested plays, and (like frozen TS)

@@ -274,8 +274,9 @@ internal static class MultiplayerAcceptanceProbe
             int moves = Moves(target), drawBoundary = CombatManager.Instance.History.Entries.Count();
             var paidEngage = await Paid("simultaneous-engage", engage[session.NetId], target, 2);
             var draws = CombatManager.Instance.History.Entries.Skip(drawBoundary).OfType<CardDrawnEntry>().Select(e => e.Card.Owner.NetId).ToArray();
-            Need(Moves(target) - moves == 1 && EngageCmd.Consumed(target) && Players.All(p => p.PlayerCombatState!.Energy == 29)
-                && draws.Length == 1, "Shared enemy action / paid energy / initiator-only starter draw failed");
+            Need(Moves(target) - moves == 1 && EngageCmd.Consumed(target) && draws.Length == 1
+                && Players.All(p => p.PlayerCombatState!.Energy == (p.NetId == draws[0] ? 30 : 29)),
+                "Shared enemy action / paid energy / initiator-only starter rewards failed");
             await Stage("simultaneous-engage", new { paid = paidEngage, enemyMoves = Moves(target) - moves, starterDrawOwners = draws,
                 consumed = EngageCmd.Consumed(target), opportunityEntries = EngageCmd.EarlyOpportunityEntryCount });
 
@@ -287,7 +288,7 @@ internal static class MultiplayerAcceptanceProbe
             var paidLightning = await Paid("teammate-lightning", session.Host ? null : lightning, target, 1);
             int[] domainAmounts = Players.Select(p => p.Creature.GetPowerAmount<DomainPower>()).ToArray();
             int[] lightningCounts = Players.Select(p => LightningBatches.GetTurnCount(p.Creature)).ToArray();
-            Need(domainAmounts.SequenceEqual([1, 0]) && lightningCounts.SequenceEqual([1, 1]), "Domain attachment/ lightning counters crossed owners");
+            Need(domainAmounts.SequenceEqual([1, 0]) && lightningCounts.SequenceEqual([0, 1]), "Domain attachment/ lightning counters crossed owners");
             await Stage("owner-scoped-domain-lightning", new { domain = paidDomain, lightning = paidLightning, domainAmounts, lightningCounts });
 
             await ClearHands();

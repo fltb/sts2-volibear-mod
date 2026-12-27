@@ -87,7 +87,7 @@
     "file": "Core/PersistentPowers.cs",
     "model": "ThunderAftershockPower",
     "title": "雷霆余威",
-    "text": "每回合第2、4、6……次雷伤后，获得1能量。获得此能力时，若本回合已造成至少2次雷伤，立即获得1能量。",
+    "text": "每回合第4、8、12……次雷伤后，获得1能量。获得此能力时，若本回合已造成至少4次雷伤，立即获得1能量。",
     "icon": "energy"
   },
   {

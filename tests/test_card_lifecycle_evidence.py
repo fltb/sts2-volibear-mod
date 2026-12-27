@@ -62,7 +62,10 @@ def u07_fixture():
             h['damage']=[dict(targetRef=t,sourceRef='owner',cardRef=ref,hpLost=6,blocked=0,props=4) for t in targets]
         if card in ('C24','B04'):
             drawn='draw-'+str(n);h['draws']=[dict(cardRef=drawn,type='Volibear_B02',normal=False)];after['hand'].append(drawn)
-        if card=='B04': after['block']+=10;h['moves']=[dict(enemyRef=target_ref,move='native-nonattack-engage')]
+        if card=='B04':
+            after['block']+=10
+            after['energy']+=1
+            h['moves']=[dict(enemyRef=target_ref,move='native-nonattack-engage')]
         if card=='U07': h['exhausts']=[ref]
         effects=[dict(cardRef=ref,index=i,count=repeat,autoPlay=False,spent=cost,state=deepcopy(before)) for i in range(repeat)]
         actions.append(dict(label=label,code=card,upgraded=False,replay=replay,cardRef=ref,targetRef=target_ref,before=before,after=deepcopy(after),
@@ -114,6 +117,12 @@ class CardLifecycleEvidenceTests(unittest.TestCase):
     def reject(self, raw):
         result,valid=card_lifecycle_evidence(PREFIX+json.dumps(raw),'test','U07-base')
         self.assertFalse(valid,result)
+
+    def test_first_engage_in_new_combat_pays_starter_energy(self):
+        row = u07_fixture()
+        engage = next(a for a in row['actions'] if a['label'] == 'new-combat-engage')
+        engage['after']['energy'] -= 1
+        self.reject(row)
 
     def test_manual_multihit_fixture_and_one_native_batch(self):
         self.assertTrue(validate(u07_fixture(),'test','U07-base'))

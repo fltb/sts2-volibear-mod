@@ -332,7 +332,7 @@ class CardFixtureContractTests(unittest.TestCase):
             self.assertEqual(self.cases[cid]["expected_state"]["enemy_hp"], hp)
         self.assertEqual(self.cases["D03"]["expected_state"]["payments"], 1)
         self.assertEqual(self.cases["D03"]["expected_state"]["actual_plays"], 1)
-        self.assertEqual(self.cases["L02"]["expected_state"], dict(enemy_hp=[30, 30, 30], enemy_block=[7, 7, 7], lightning_count=1, player_block=6))
+        self.assertEqual(self.cases["L02"]["expected_state"], dict(enemy_hp=[30, 30, 30], enemy_block=[7, 7, 7], lightning_count=1, player_block=4))
         self.assertEqual(self.cases["L05"]["expected_state"], dict(enemy_hp=85, thunder=2, lightning_count=1))
 
     def test_beast_form_numbers_identity_and_upgrade_are_explicit(self):

@@ -91,8 +91,8 @@ public sealed class Volibear_C05 : VolibearCard
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(3m, Move), new DynamicVar("Hits", 2m), new DynamicVar("Domain", 1m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await DomainPower.Open(context, Owner.Creature, (int)Value("Domain"), this);
         await DirectEffects.Attack(context, this, play.Target, Value("Damage"), (int)Value("Hits"));
+        await DomainPower.Open(context, Owner.Creature, (int)Value("Domain"), this);
     }
     protected override void OnUpgrade() => UpgradeVar("Hits", 1m);
 }

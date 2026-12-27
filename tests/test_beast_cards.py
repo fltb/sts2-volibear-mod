@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import unittest
 
+from test_direct_cards import CARD_TEXT
+
 ROOT = Path(__file__).resolve().parents[1]
 IDS = {'U41', 'U42', 'U43', 'R27', 'R28', 'R29', 'R30'}
 OVERRIDES = {'U41', 'U42', 'U43', 'R27', 'R29', 'R30'}
@@ -25,8 +27,8 @@ def variables(body, upgraded):
     return values
 
 
-def localized_face(body, upgraded):
-    text = re.search(r'new CardLoc\("[^"]+",\s*"([^"]+)"', body)[1]
+def localized_face(code, body, upgraded):
+    text = CARD_TEXT[f'VOLIBEAR_{code}.description']
     vals = variables(body, upgraded)
     text = re.sub(r'\{(\w+):diff\(\)\}', lambda match: str(vals[match[1]]), text)
     # CardModel.GetDescriptionForPile appends afterDescription keywords separately.
@@ -60,7 +62,7 @@ class BeastCardStaticContracts(unittest.TestCase):
                 self.assertEqual(portrait, code.lower())
                 self.assertTrue(fixture['reward_pool'])
                 self.assertNotIn('showInCardLibrary: false', body)
-                title = re.search(r'new CardLoc\("([^"]+)"', body)[1]
+                title = CARD_TEXT[f'VOLIBEAR_{code}.title']
                 self.assertEqual(title, fixture['name_zh'])
                 self.assertEqual(title, self.canonical[code]['name'])
                 delta = sum(map(int, re.findall(r'EnergyCost\.UpgradeBy\((-?\d+)\)', body)))
@@ -76,10 +78,10 @@ class BeastCardStaticContracts(unittest.TestCase):
                 with self.subTest(card=code, upgrade=bool(index)):
                     face = self.fixture[code]['faces'][index]
                     self.assertEqual(face['rules_text_zh'], self.canonical[code][key])
-                    self.assertEqual(localized_face(body, bool(index)), face['display_text_zh'])
+                    self.assertEqual(localized_face(code, body, bool(index)), face['display_text_zh'])
                     self.assertEqual('CanonicalKeywords => [CardKeyword.Exhaust]' in body, code in EXHAUST)
                     self.assertEqual(code in EXHAUST, face['self_exhaust'])
-                    raw = re.search(r'new CardLoc\("[^"]+",\s*"([^"]+)"', body)[1]
+                    raw = CARD_TEXT[f'VOLIBEAR_{code}.description']
                     self.assertNotIn('消耗。', raw, 'Native Exhaust keyword must not be rendered twice')
                     self.assertNotRegex(body, r'CardKeyword\.(Retain|Unplayable|Ethereal)')
 

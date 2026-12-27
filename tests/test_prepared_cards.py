@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import re
 import unittest
-from test_direct_cards import append_native_keywords
+from test_direct_cards import CARD_TEXT, append_native_keywords
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'src/Volibear/Content/Cards/PreparedEffects.cs'
@@ -16,14 +16,14 @@ def bodies(text):
     return dict(re.findall(r'public sealed class Volibear_([CUR]\d\d) : VolibearCard\s*\{(.*?)(?=\n\[BaseLib|\Z)', text, re.S))
 
 
-def render(body, upgrade):
+def render(code, body, upgrade):
     values = {}
     for kind, name, value in re.findall(r'new (\w+Var)(?:<\w+>)?\((?:"(\w+)",\s*)?(\d+)m?(?:\s*[,\)])', body):
         values[name or kind.removesuffix('Var')] = int(value)
     if upgrade:
         for name, delta in re.findall(r'UpgradeVar\("(\w+)",\s*(-?\d+)m\)', body):
             values[name] += int(delta)
-    text = re.search(r'new CardLoc\("[^"]+",\s*"([^"]+)"', body)[1]
+    text = CARD_TEXT[f'VOLIBEAR_{code}.description']
     def conditional(match):
         parts = match[1].split('|')
         return parts[0] if upgrade else (parts[1] if len(parts) > 1 else '')
@@ -48,7 +48,7 @@ class PreparedCardContracts(unittest.TestCase):
         for code, body in self.cards.items():
             for upgrade, face in [(False, 'base'), (True, 'upgraded')]:
                 with self.subTest(code=code, upgrade=upgrade):
-                    text = render(body, upgrade)
+                    text = render(code, body, upgrade)
                     expected = self.fixture[code]['faces'][int(upgrade)]
                     self.assertEqual(expected['rules_text_zh'], self.canonical[code][face])
                     self.assertEqual(text, expected['display_text_zh'])
@@ -68,7 +68,7 @@ class PreparedCardContracts(unittest.TestCase):
                 self.assertEqual(portrait, code.lower())
                 delta = sum(map(int, re.findall(r'EnergyCost\.UpgradeBy\((-?\d+)\)', body)))
                 self.assertEqual([int(cost), int(cost) + delta], self.canonical[code]['cost'])
-                self.assertEqual(re.search(r'new CardLoc\("([^"]+)"', body)[1], self.canonical[code]['name'])
+                self.assertEqual(CARD_TEXT[f'VOLIBEAR_{code}.title'], self.canonical[code]['name'])
 
     def test_real_choice_retention_and_full_native_replay(self):
         self.assertIn('CardSelectCmd.FromHand', self.cards['C19'])

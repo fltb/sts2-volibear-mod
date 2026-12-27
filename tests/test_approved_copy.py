@@ -59,11 +59,14 @@ class ApprovedCopyTests(unittest.TestCase):
         self.assertEqual(len(fixture), 25)
         for spec in fixture:
             body = re.sub(r'X(?!费)', '{Amount}', self.groups['状态与能力'][spec['title']])
+            keys = [key.removesuffix('.title') for key, value in self.text.items()
+                    if key.startswith('powers:') and key.endswith('.title') and value == spec['title']]
+            self.assertEqual(len(keys), 1, spec['model'])
             for field in ('description', 'smartDescription'):
-                self.assertEqual(self.text['powers:' + spec['model'] + '.' + field], body)
+                self.assertEqual(self.text[keys[0] + '.' + field], body)
             self.assertEqual(spec['text'], body)
-        self.assertEqual(self.text['powers:DomainPower.permanentDescription'], self.groups['状态与能力']['永久领域'])
-        self.assertTrue(self.groups['状态与能力']['雷霆余威'].startswith('每回合第2、4、6……次雷伤后'))
+        self.assertEqual(self.text['powers:VOLIBEAR-DOMAIN_POWER.permanentDescription'], self.groups['状态与能力']['永久领域'])
+        self.assertTrue(self.groups['状态与能力']['雷霆余威'].startswith('每回合第4、8、12……次雷伤后'))
 
     def test_glossary_and_enemy_copy_exact_and_knights_not_demon(self):
         counts = {'关键词': 0, '敌方机制': 0, '领域禁用效果': 0}

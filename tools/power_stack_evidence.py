@@ -40,9 +40,9 @@ def label_for(model, amounts):
 
 
 def expected_samples():
-    for phase, amounts in [('armor-paid-base', [3]), ('armor-paid-mixed', [3, 4]),
-                           ('armor-after-lightning', [3, 4]), ('armor-representative-removed', [4]),
-                           ('armor-tree-reentered', [4]), ('armor-amount-changed', [5]),
+    for phase, amounts in [('armor-paid-base', [2]), ('armor-paid-mixed', [2, 3]),
+                           ('armor-after-lightning', [2, 3]), ('armor-representative-removed', [3]),
+                           ('armor-tree-reentered', [3]), ('armor-amount-changed', [4]),
                            ('armor-last-removed', [])]:
         yield phase, 'ThunderArmorPower', amounts
     for model in ORDER:
@@ -64,7 +64,7 @@ def errors(value):
             failures.append(f'stackUi.{where}: expected {wanted!r}, got {actual!r}')
     equal('fixture', value.get('fixture'), 'native-container-matrix-and-paid-armor')
     equal('powersRestored', value.get('powersRestored'), True)
-    equal('blockGains', value.get('blockGains'), [3, 4])
+    equal('blockGains', value.get('blockGains'), [2, 3])
     rows = value.get('samples')
     expected = list(expected_samples())
     if type(rows) is not list or len(rows) != len(expected):
@@ -114,7 +114,7 @@ def errors(value):
         failures.append('stackUi: removed representative must be replaced')
     if not (identity('armor-representative-removed') == identity('armor-tree-reentered') == identity('armor-amount-changed')):
         failures.append('stackUi: representative must survive tree reentry and amount change')
-    for before, after, delta in [('blockBefore', 'blockAfter', 7), ('lightningBefore', 'lightningAfter', 1)]:
+    for before, after, delta in [('blockBefore', 'blockAfter', 5), ('lightningBefore', 'lightningAfter', 1)]:
         if type(value.get(before)) is not int or type(value.get(after)) is not int or value[after] - value[before] != delta:
             failures.append(f'stackUi: {before}/{after} must change by {delta}')
     expected_payments = [dict(model='Volibear_U34', upgraded=False, before=10, after=9, state='Finished', type='PlayCardAction'),

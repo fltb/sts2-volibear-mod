@@ -157,16 +157,18 @@ public sealed class LingeringStormPower : InstancedPersistentPower, IEngageRespo
 [BaseLib.Utils.Attributes.CustomID("VOLIBEAR_THUNDER_AFTERSHOCK")]
 public sealed class ThunderAftershockPower : InstancedPersistentPower
 {
+    private const int BatchesPerEnergy = 4;
+
     public override string CustomPackedIconPath => "res://VolibearArt/vfx/icons/64/energy.png";
     public override string CustomBigIconPath => "res://VolibearArt/vfx/icons/256/energy.png";
     public override async Task AfterApplied(Creature? applier, CardModel? cardSource)
     {
         Data.Subscription = LightningBatches.Subscribe(Owner, AfterBatch);
-        if (LightningBatches.GetTurnCount(Owner) >= 2 && Live)
+        if (LightningBatches.GetTurnCount(Owner) >= BatchesPerEnergy && Live)
             await PlayerCmd.GainEnergy(1m, Owner.Player!);
     }
     private Task AfterBatch(PlayerChoiceContext context, LightningBatch receipt) =>
-        Live && ReferenceEquals(receipt.Owner, Owner) && receipt.CountThisTurn > 0 && receipt.CountThisTurn % 2 == 0
+        Live && ReferenceEquals(receipt.Owner, Owner) && receipt.CountThisTurn > 0 && receipt.CountThisTurn % BatchesPerEnergy == 0
             ? PlayerCmd.GainEnergy(1m, Owner.Player!) : Task.CompletedTask;
 }
 

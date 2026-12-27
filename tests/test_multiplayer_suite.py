@@ -55,7 +55,7 @@ def fixture(folder):
     metrics = [dict(nativeMapEntry=True, initialCheckpoint=True),
                dict(paid=b04, enemyMoves=1, starterDrawOwners=[1], consumed=True, opportunityEntries=1),
                dict(domain=payment([(1, 'VOLIBEAR_C05', 1)]), lightning=payment([(2, 'VOLIBEAR_B03', 1)]),
-                    domainAmounts=[1, 0], lightningCounts=[1, 1]), beast,
+                    domainAmounts=[1, 0], lightningCounts=[0, 1]), beast,
                dict(roundBefore=1, roundAfter=2, duplicateEnemyMoves=0, availableAgain=True, domainExpired=True, lightningReset=True),
                dict(paid=b04, consumed=True),
                dict(originalStateRestored=True, originalPlayerIds=[1, 2], earlyEntries=0, naturalEntries=0,
@@ -69,9 +69,11 @@ def fixture(folder):
         stages = []
         for i, name in enumerate(gate.STAGES):
             state = copy.deepcopy(initial)
-            energy, lightning = [(3, 0), (29, 0), (28, 1), (25, 1), (3, 0), (29, 0), (3, 0)][i]
+            energy = [3, 29, 28, 25, 3, 29, 3][i]
             for player in state['players']:
-                player.update(energy=energy, lightning=lightning)
+                lightning = int(name in ('owner-scoped-domain-lightning', 'native-beast-identities') and player['netId'] == 2)
+                reward = int(i in (1, 2, 3, 5) and player['netId'] == 1)
+                player.update(energy=energy + reward, lightning=lightning)
             if name == 'normal-turn-boundary': state['round'] = 2
             if name == 'native-beast-identities':
                 for player, row in zip(state['players'], beast['conversions']):
@@ -160,7 +162,7 @@ class PeerEvidence(unittest.TestCase):
     def test_shared_opportunity_domain_and_beast_semantic_failures(self):
         for index, field, bad in ((1, 'enemyMoves', 2), (1, 'starterDrawOwners', [1, 2]),
                                   (1, 'consumed', 1), (2, 'domainAmounts', [1, 1]),
-                                  (2, 'lightningCounts', [1, 2]), (3, 'generated', 2),
+                                  (2, 'lightningCounts', [1, 1]), (3, 'generated', 2),
                                   (4, 'duplicateEnemyMoves', 1), (6, 'earlyEntries', 1)):
             with self.subTest(field=field):
                 changed = copy.deepcopy(self.records)

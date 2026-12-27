@@ -73,12 +73,13 @@ def check_metrics(stages):
     same(shared['enemyMoves'], 1, 'one shared enemy opportunity')
     same(shared['consumed'], True, 'enemy opportunity consumed')
     same(shared['opportunityEntries'], 1, 'one early opportunity entry')
-    same(shared['starterDrawOwners'], [shared['paid']['plays'][0]['owner']], 'reward only first successful initiator')
+    initiator = shared['paid']['plays'][0]['owner']
+    same(shared['starterDrawOwners'], [initiator], 'reward only first successful initiator')
     scoped = stages['owner-scoped-domain-lightning']['metrics']
     paid(scoped['domain'], [(1, 'VOLIBEAR_C05', 1)])
     paid(scoped['lightning'], [(2, 'VOLIBEAR_B03', 1)])
     same(scoped['domainAmounts'], [1, 0], 'domain belongs to host owner')
-    same(scoped['lightningCounts'], [1, 1], 'teammate does not inherit domain attack attachment')
+    same(scoped['lightningCounts'], [0, 1], 'teammate does not inherit domain attack attachment')
     beast = stages['native-beast-identities']['metrics']
     paid(beast['paid'], [(1, 'VOLIBEAR_R29', 3), (2, 'VOLIBEAR_R29', 3)])
     same(beast['exhausted'], 4, 'four native material exhaust entries')
@@ -111,13 +112,16 @@ def check_metrics(stages):
     same(stages['native-checkpoint-rejoin']['metrics'],
          dict(originalStateRestored=True, originalPlayerIds=[1, 2], earlyEntries=0, naturalEntries=0,
               recovery='native-room-checkpoint', arbitraryMidcombatSnapshot=False), 'native rejoin recovery boundary')
-    for stage, energy, lightning in [('simultaneous-engage', 29, 0),
-                                     ('owner-scoped-domain-lightning', 28, 1),
-                                     ('native-beast-identities', 25, 1),
-                                     ('normal-turn-boundary', 3, 0)]:
+    for stage, energy, lightning in [('simultaneous-engage', 29, [0, 0]),
+                                     ('owner-scoped-domain-lightning', 28, [0, 1]),
+                                     ('native-beast-identities', 25, [0, 1]),
+                                     ('normal-turn-boundary', 3, [0, 0])]:
         state = stages[stage]['state']
-        same([p['energy'] for p in state['players']], [energy, energy], stage + ' actual energy snapshot')
-        same([p['lightning'] for p in state['players']], [lightning, lightning], stage + ' actual per-owner lightning snapshot')
+        expected_energy = [energy, energy]
+        if stage != 'normal-turn-boundary':
+            expected_energy[initiator - 1] += 1
+        same([p['energy'] for p in state['players']], expected_energy, stage + ' actual energy snapshot')
+        same([p['lightning'] for p in state['players']], lightning, stage + ' actual per-owner lightning snapshot')
     for player, conversion in zip(stages['native-beast-identities']['state']['players'], beast['conversions']):
         piles = {pile['pile']: pile['cards'] for pile in player['piles']}
         same(piles['Hand'], conversion['forms'], 'actual native hand contains the independently indexed beast forms')

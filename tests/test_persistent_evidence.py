@@ -33,10 +33,10 @@ def report(case):
         two=case=='PP-U21-two-independent'
         powers=[(1,'ThunderAftershockPower',1)]+([(2,'ThunderAftershockPower',1)] if two else [])
         snap('initial',energy=0);snap('before-deploy',energy=0,count=5 if two else 3)
-        snap('after-deploy',energy=2 if two else 1,count=5 if two else 3,powers=powers)
+        snap('after-deploy',energy=2 if two else 0,count=5 if two else 3,powers=powers)
         apply('ThunderAftershockPower',1)
         if two:apply('ThunderAftershockPower',1)
-        for n,energy in ([(6,4),(7,4),(8,6)] if two else [(4,2)]):
+        for n,energy in ([(6,2),(7,2),(8,4)] if two else [(4,1)]):
             snap('batch-'+str(n),energy=energy,count=n,powers=powers)
             r['inputs'].append(dict(op='LightningCmd.DealAllEnemies',baseDamage=0))
         for _ in range(8 if two else 4):batch(0)
@@ -96,7 +96,7 @@ class PersistentEvidenceTests(unittest.TestCase):
         self.assertIn('PP-R02-no-consumption',status)
         self.assertIn('PP-R02-no-consumption',PERSISTENT_CASES)
         self.assertEqual(set(status),set(PERSISTENT_CASES))
-        self.assertEqual(len(PERSISTENT_CASES),21)
+        self.assertEqual(len(PERSISTENT_CASES),22)
 
     def test_no_trusted_passed_or_completed_or_foreign_token(self):
         for case in (c for c in PERSISTENT_CASES if c not in ADDITIONAL_CASES + ENGAGEMENT_CASES + SPECIAL_CASES):
@@ -116,7 +116,7 @@ class PersistentEvidenceTests(unittest.TestCase):
             r=copy.deepcopy(original);r['snapshots'][-1]['powers'][0]['powerRef']=999
             self.assertFalse(validate_persistent_result(r,'run-test',case))
 
-    def test_batch_duplicates_missing_scope_and_parity_rejected(self):
+    def test_batch_duplicates_missing_scope_and_threshold_rejected(self):
         case='PP-U21-two-independent';original=report(case)
         for field,value in [('id',1),('count',7),('round',2),('amount',1),('targets',[1,2])]:
             r=copy.deepcopy(original);r['batches'][-1][field]=value
@@ -191,7 +191,7 @@ def additional_report(case):
         'PP-U03-min-stack':([('StandingPower',3)],[100,100,100],17,0,[],[],0),
         'PP-U03-other-retention':([('StandingPower',3),('BarricadePower',1)],[100,100,100],20,0,[],[],0),
         'PP-U03-clamp-priority':([('StandingPower',3)],[100,100,100],17,0,[],[],0),
-        'PP-U34-per-batch':([('ThunderArmorPower',3),('ThunderArmorPower',4)],[100,100,100],7,1,[(1,0,None,1)],[],0),
+        'PP-U34-per-batch':([('ThunderArmorPower',2),('ThunderArmorPower',3)],[100,100,100],5,1,[(1,0,None,1)],[],0),
         'PP-R16-positive-own-block':([('BattleBodyPower',2)],[100,100,100],10,0,[],[('DexterityPower',2)],1),
         'PP-R16-attack-block-excluded':([('BattleBodyPower',2)],[90,100,100],10,0,[],[('StrengthPower',2)],1),
         'PP-R16-passive-block-excluded':([('BattleBodyPower',1),('ThunderArmorPower',3),('DomainPower',1)],[91,97,97],3,1,[(3,0,'played',0)],[('StrengthPower',1)],0),
@@ -209,7 +209,7 @@ def additional_report(case):
         'PP-U03-min-stack':[app('StandingPower.Deploy',6),app('StandingPower.Deploy',3),app('StandingPower.Deploy',6)],
         'PP-U03-other-retention':[app('StandingPower.Deploy',3),app('BarricadePower',1)],
         'PP-U03-clamp-priority':[app('StandingPower.Deploy',3),app('SturdyClamp.Obtain',1)],
-        'PP-U34-per-batch':[app('ThunderArmorPower',3),app('ThunderArmorPower',4)],
+        'PP-U34-per-batch':[app('ThunderArmorPower',2),app('ThunderArmorPower',3)],
         'PP-R16-positive-own-block':[app('BattleBodyPower',2)],
         'PP-R16-attack-block-excluded':[app('BattleBodyPower',2)],
         'PP-R16-passive-block-excluded':[app('BattleBodyPower',1),app('ThunderArmorPower',3)],
@@ -413,7 +413,26 @@ def special_report(case):
     def pre(names):
         r['beforeEffects']=[dict(cardRef=name,index=0,count=1,playId=100+i,ordinal=i+1,strength=0,storm=0) for i,name in enumerate(names)]
     def hit(e,n,card,player=False):return dict(target=e,playerTarget=player,hpLost=n,blocked=0,props=8,cardRef=card)
-    if nested:
+    if case == 'PP-U20-storm-chain':
+        names = ['opener', 'A', 'refund', 'B', 'refund', 'A', 'refund', 'B', 'refund']
+        pre(names)
+        r['special'] = [
+            dict(turn=1, energy=energy, block=block, hp=hp, lightning=count, hand=[hand], draw=[], discard=[other, 'refund'])
+            for energy, block, hp, count, hand, other in [
+                (3, 0, 494, 0, 'A', 'B'), (2, 0, 470, 0, 'B', 'A'), (2, 8, 436, 4, 'A', 'B'),
+                (2, 16, 402, 8, 'B', 'A'), (2, 24, 368, 12, 'A', 'B'),
+            ]
+        ]
+        r['playHistory'] = [dict(cardRef=name, index=0, count=1, autoPlay=False, spent=1) for name in names]
+        r['energyHistory'] = [1] * 9
+        r['drawHistory'] = [dict(cardRef=name, fromHandDraw=False)
+                            for name in ['refund', 'B', 'A', 'refund', 'B', 'refund', 'refund', 'A']]
+        r['damageHistory'] = [hit(1, 6, 'opener'), hit(1, 10, 'A'), hit(1, 14, 'refund')]
+        for name in names[3:]:
+            r['damageHistory'].append(hit(1, 14 if name == 'refund' else 10, name))
+            r['damageHistory'].extend(dict(hit(target, 3, name), props=4) for target in (1, 2, 3))
+            r['damageHistory'].extend(dict(hit(target, 2, None), props=4) for target in (1, 2, 3))
+    elif nested:
         r['eliminated']=[dict(enemy=e,hp=0,dead=True,stillHittable=False) for e in [2,3]]
         p=[('PreyStillStandsPower',1),('HellraiserPower',1)]
         r['special']=dict(before=snap(80,3,[100,0,0],0,p),after=snap(80,3,[79,0,0],3,p),
@@ -446,6 +465,18 @@ def special_report(case):
 class SpecialPersistentEvidenceTests(unittest.TestCase):
     def test_native_nested_and_action_queue_literal_controls(self):
         for case in SPECIAL_CASES:self.assertTrue(validate_persistent_result(special_report(case),'run-test',case),case)
+
+    def test_storm_chain_requires_paid_recycling_and_exact_returns(self):
+        case = 'PP-U20-storm-chain'
+        for section, index, field, wrong in [
+            ('special', 1, 'energy', 3), ('special', 4, 'energy', 1), ('special', 4, 'lightning', 11),
+            ('special', 2, 'block', 12), ('special', 3, 'hand', ['A']), ('drawHistory', 0, 'cardRef', 'A'),
+            ('beforeEffects', 4, 'playId', 100), ('playHistory', 2, 'spent', 0), ('damageHistory', 5, 'hpLost', 5),
+        ]:
+            with self.subTest(section=section, index=index, field=field):
+                r = special_report(case)
+                r[section][index][field] = wrong
+                self.assertFalse(validate_persistent_result(r, 'run-test', case))
 
     def test_nested_live_count_cannot_use_captured_outer_ordinal(self):
         case='PP-U25-live-finish-count'
