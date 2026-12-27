@@ -8,8 +8,13 @@ if (!BeforeNativeOneShot("event:/game/other", new(), 1)) throw new Exception("Un
 server.LoadSucceeds = true;
 if (!PlayCue(CuePath, 1) || server.Loads != 3 || server.Creates != 1) throw new Exception("Reload");
 if (!PlayCue(CuePath, 1) || server.Loads != 3 || server.Creates != 2) throw new Exception("Cached event");
+server.InvalidDescription = true;
+if (PlayCue(CuePath, 1) || server.Creates != 2) throw new Exception("Invalid description");
+server.InvalidDescription = false;
+server.FailCreation = true;
+if (PlayCue(CuePath, 1) || server.Creates != 3) throw new Exception("Missing instance must fall back");
 UseNativeBank = false;
-if (PlayCue(CuePath, 1) || server.Creates != 2) throw new Exception("Disabled bank");
+if (PlayCue(CuePath, 1) || server.Creates != 3) throw new Exception("Disabled bank");
 
 partial class Program
 {
@@ -36,24 +41,33 @@ static class Engine
 class GodotObject
 {
     public int Loads, Creates;
-    public bool Ready, LoadSucceeds;
-    public bool HasMethod(string name) => name == "check_event_guid";
+    public bool Ready, LoadSucceeds, InvalidDescription, FailCreation;
+    private GodotObject? lastDescription;
+    public static bool IsInstanceValid(GodotObject obj) => true;
+    public bool HasMethod(string name) => name is "get_event_from_guid" or "create_event_instance_from_description" or "is_valid";
     public void Set(string key, float value) { }
-    public Variant Call(string name, string guid = "")
+    public Variant Call(string name, object? argument = null)
     {
-        if (name == "check_event_guid") return new(Ready);
+        if (name == "get_event_from_guid")
+        {
+            lastDescription = Ready ? new GodotObject { InvalidDescription = InvalidDescription } : null;
+            return new(lastDescription);
+        }
+        if (name == "is_valid") return new(!InvalidDescription);
         if (name == "start") return new(true);
-        if (!Ready || name != "create_event_instance_with_guid") throw new Exception("Unsafe native call");
+        if (name != "create_event_instance_from_description" || lastDescription is null ||
+            !ReferenceEquals(argument, lastDescription) || lastDescription.InvalidDescription)
+            throw new Exception("Must create from the checked event description");
         Creates++;
-        return new(true);
+        return new(FailCreation ? null : new GodotObject());
     }
 }
-record Variant(bool Value)
+record Variant(object? Value)
 {
     public enum Type { Nil, Object }
-    public Type VariantType => Type.Object;
-    public bool AsBool() => Value;
-    public GodotObject AsGodotObject() => Engine.Server;
+    public Type VariantType => Value is null ? Type.Nil : Type.Object;
+    public bool AsBool() => Value is true;
+    public GodotObject? AsGodotObject() => Value as GodotObject;
 }
 class NAudioManager
 {

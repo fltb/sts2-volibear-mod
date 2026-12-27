@@ -42,8 +42,10 @@ class NativeAudioAvailabilityTests(unittest.TestCase):
         bridge = NATIVE_AUDIO.with_name('VolibearAudioBridge.cs').read_text(encoding='utf-8')
         prefix = method(NATIVE_AUDIO.read_text(encoding='utf-8'), 'internal static bool BeforeNativeOneShot(')
         methods = [method(bridge, signature) for signature in (
-            'private static (GodotObject Server, string Guid)? ResolveEvent(',
-            'internal static bool PlayCue(', 'internal static void PlayMapped(')]
+            'internal sealed class CueParameters', 'internal static bool PlayCue(',
+            'private static GodotObject? Description(', 'internal static bool PlayMapped(')]
+        effects = NATIVE_AUDIO.with_name('VolibearEffects.cs').read_text(encoding='utf-8')
+        self.assertIn('Callable.From<string, float, bool>(VolibearAudioBridge.PlayCue)', effects)
         fixture = (ROOT / 'tests/presentation_bridge_behavior/AudioGuard.cs').read_text(encoding='utf-8')
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / 'AudioGuard.csproj'

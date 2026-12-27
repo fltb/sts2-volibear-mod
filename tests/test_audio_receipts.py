@@ -1,4 +1,5 @@
 """Published-source receipt routing and actual combined IL emission; not audio playback."""
+import os
 from pathlib import Path
 import re
 import sys
@@ -6,6 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from tools.compat_config import profile_for
 from tools.runtime_test import fixture_runtime
 SRC = ROOT / 'src/Volibear'
 
@@ -63,7 +65,9 @@ class AudioReceiptTests(unittest.TestCase):
         self.assertLess(thunder_armor.index('await CreatureCmd.GainBlock'), thunder_armor.index(publish))
         self.assertRegex(thunder_armor, r'if \(added > 0\)\s*' + re.escape(publish))
         bridge = (SRC / 'Presentation/VolibearPresentationBridge.Semantics.cs').read_text(encoding='utf-8')
-        self.assertIn('case "thunder_armor_block_committed": AtOwner(id, "thunder_armor"); break;', bridge)
+        armor = bridge.split('case "thunder_armor_block_committed":', 1)[1].split('break;', 1)[0]
+        self.assertIn('CombatAccent(id, "thunder_armor");', armor)
+        self.assertEqual(armor.count('_effects.PlaySound(id, "sfx.thunder_armor");'), 1)
 
     def test_published_sources_combined_native_emission(self):
         runtime = fixture_runtime(self, 'sdk', 'native', 'baselib', root=ROOT)
@@ -72,7 +76,11 @@ class AudioReceiptTests(unittest.TestCase):
         self.assertNotIn('.local/audio-receipt-stage', text)
         self.assertIn('$(RepositoryRoot)/src/Volibear/**/*.cs', text)
         self.assertNotIn('Volibear.dll', text)
-        result = runtime.run(project, args=('-p:RepositoryRoot=' + str(ROOT),), timeout=180)
+        args = ['-p:RepositoryRoot=' + str(ROOT)]
+        if channel := os.environ.get('VOLIBEAR_CHANNEL'):
+            _, profile = profile_for(channel)
+            args.append('-p:DefineConstants=' + '%3B'.join(profile['compile_constants']))
+        result = runtime.run(project, args=tuple(args), timeout=180)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         match = re.search(r'AUDIO_RECEIPT_RULES_AND_COMBINED_NATIVE_EMISSION_OK checks=(\d+)', result.stdout)
         self.assertIsNotNone(match, result.stdout + result.stderr)

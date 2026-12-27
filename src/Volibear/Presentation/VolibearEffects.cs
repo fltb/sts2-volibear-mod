@@ -40,7 +40,7 @@ public sealed class VolibearEffects : IDisposable
             ["Ambience"] = Math.Clamp(gain("Ambience"), 0f, 1f)
         });
         root.Call("configure", battleId, ownerId, provider,
-            Callable.From<string, float>((path, volume) => VolibearAudioBridge.PlayCue(path, volume)));
+            Callable.From<string, float, bool>(VolibearAudioBridge.PlayCue));
         sceneOwner.AddChild(root);
         return new VolibearEffects(root);
     }

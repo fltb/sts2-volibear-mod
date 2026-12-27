@@ -65,44 +65,53 @@ internal static class VolibearAudioBridge
     /// </summary>
     internal static float SfxBusGain() => VolibearEffects.SfxChainGain();
 
-    private static (GodotObject Server, string Guid)? ResolveEvent(string eventPath)
+    // PlayOneShot returns void. Carry the result through its per-call parameter
+    // dictionary so nested cues cannot overwrite one another's fallback decision.
+    internal sealed class CueParameters : Dictionary<string, float>
     {
-        if (!UseNativeBank || GuidFor(eventPath) is not { } guid) return null;
-        var server = Engine.GetSingleton("FmodServer");
-        if (server is null || !server.HasMethod("check_event_guid")) return null;
-        // The GUID map outlives FMOD's cache across rooms. Creating an instance
-        // with an absent description can fault in native code before Call returns.
-        if (!server.Call("check_event_guid", guid).AsBool())
-        {
-            EnsureBank();
-            if (!server.Call("check_event_guid", guid).AsBool()) return null;
-        }
-        return (server, guid);
+        internal bool Started;
     }
 
     internal static bool PlayCue(string eventPath, float volume)
     {
         var manager = NAudioManager.Instance;
-        if (manager is null || ResolveEvent(eventPath) is null) return false;
-        manager.PlayOneShot(eventPath, new Dictionary<string, float>(), volume);
-        return true;
+        if (!UseNativeBank || manager is null || !IsVolibearEvent(eventPath)) return false;
+        var parameters = new CueParameters();
+        manager.PlayOneShot(eventPath, parameters, volume);
+        return parameters.Started;
     }
 
-    // The prefix can also be entered directly by native or third-party callers.
-    internal static void PlayMapped(string eventPath, float volume)
+    private static GodotObject? Description(GodotObject server, string guid)
     {
-        if (ResolveEvent(eventPath) is not { } resolved) return;
-        var (server, guid) = resolved;
-        var applied = volume * SfxBusGain();
-        if (!float.IsFinite(applied)) return;
-        var instance = server.Call("create_event_instance_with_guid", guid);
-        if (instance.VariantType == Variant.Type.Nil)
+        var value = server.Call("get_event_from_guid", guid);
+        if (value.VariantType != Variant.Type.Object) return null;
+        var description = value.AsGodotObject();
+        return description is not null && GodotObject.IsInstanceValid(description)
+            && description.HasMethod("is_valid") && description.Call("is_valid").AsBool() ? description : null;
+    }
+
+    internal static bool PlayMapped(string eventPath, float volume)
+    {
+        if (!UseNativeBank || GuidFor(eventPath) is not { } guid) return false;
+        var server = Engine.GetSingleton("FmodServer");
+        if (server is null || !server.HasMethod("get_event_from_guid")
+            || !server.HasMethod("create_event_instance_from_description")) return false;
+
+        // Hold the exact checked description across creation. A separate native
+        // lookup by GUID can lose its cache entry while switching rooms.
+        var description = Description(server, guid);
+        if (description is null)
         {
-            GD.PushWarning("[Volibear] FMOD event not loaded: " + eventPath);
-            return;
+            EnsureBank();
+            description = Description(server, guid);
+            if (description is null) return false;
         }
+        var applied = volume * SfxBusGain();
+        if (!float.IsFinite(applied)) return false;
+        var instance = server.Call("create_event_instance_from_description", description);
+        if (instance.VariantType != Variant.Type.Object) return false;
         var obj = instance.AsGodotObject();
-        if (obj is null) return;
+        if (obj is null || !GodotObject.IsInstanceValid(obj)) return false;
         GD.Print($"[Volibear] CUE {eventPath} vol={applied:0.####}");
         if (!_gainLogged)
         {
@@ -111,6 +120,7 @@ internal static class VolibearAudioBridge
         }
         obj.Set("volume", applied);
         obj.Call("start");
+        return true;
     }
 
     /// <summary>One-shot diagnostic: what the game's buses actually hold when a cue plays.</summary>

@@ -41,7 +41,8 @@ internal static class VolibearNativeAudio
         // Our own bank events resolve through the game's entry instead of the raw path.
         if (VolibearAudioBridge.IsVolibearEvent(path))
         {
-            VolibearAudioBridge.PlayMapped(path, volume);
+            var started = VolibearAudioBridge.PlayMapped(path, volume);
+            if (parameters is VolibearAudioBridge.CueParameters cue) cue.Started = started;
             // A missing custom event must not reach the same native lookup by raw path.
             return false;
         }

@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # the native scenario matrix (tools/pbe_verify.py). They are skipped, with a recorded reason,
 # instead of being reported as regressions.
 STABLE_CONTRACT_MODULES = (
-    'test_persistent_cards', 'tests.domain_disabled_presentation', 'test_audio_receipts',
+    'test_persistent_cards', 'tests.domain_disabled_presentation',
     'test_audio_receipt_evidence', 'test_domain_hopper', 'test_power_stack_visual',
     'test_power_stack_presentation', 'test_architect_ending', 'test_domain_debuff_commit_il',
     'test_domain_passive_contract', 'test_domain_revival_respawn_guard', 'test_domain_self_debuff',
