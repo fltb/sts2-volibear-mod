@@ -12,13 +12,15 @@ Windows：
 python tools/multiplayer_suite.py --execute-native --use-deployed --display background
 ```
 
-Linux：
+Linux 上可用 `headless` 跑双端原生动作和存档检查。需要渲染时用 `xvfb` 或 `window`。
 
 ```bash
-python tools/multiplayer_suite.py --execute-native --use-deployed --display window
+VOLIBEAR_GAME_VERSION=v0.115.0 VOLIBEAR_GAME_COMMIT=5b7e59a8 python tools/multiplayer_suite.py --execute-native --use-deployed --display headless
 ```
 
-整个批次使用一个独立无 Mod 退出基线，以及同时存在的两个游戏进程。主机和客户端各使用一个新的隔离 profile，禁用 Steam，两端通过游戏自带 ENet 在 `127.0.0.1` 上连接；每端在同一进程里完成新局、断线、回主菜单和多人存档恢复。默认每端 900 秒总进程上限、108000 帧退出上限，网络阶段最多等待 90 秒；只有新局/恢复场景加载 Task 因冷资源预载使用 360 秒上限。客户端使用正常 `Disconnect(Quit, false)` 发送原生断线通知；本入口不证明突然断网或进程崩溃恢复。没有逐用例重启，没有键鼠、Viewport 输入、按钮信号或伪造点击。
+0.115.0 的 Linux 无窗口验收使用隔离游戏副本。若无 Mod 基线在 `texture_2d_initialize` 报 `Parameter "t" is null`，可在该副本的 `override.cfg` 中把 `[threading]` 下的 `worker_pool/max_threads` 设为 `1`，再从基线开始复跑。这个设置只用于隔离测试。
+
+整个批次使用一个独立无 Mod 退出基线，以及同时存在的两个游戏进程。主机和客户端各使用一个新的隔离 profile，禁用 Steam，两端通过游戏自带 ENet 在 `127.0.0.1` 上连接；每端在同一进程里完成新局、断线、回主菜单和多人存档恢复。默认每端 900 秒总进程上限、108000 帧退出上限，网络握手最多等待 90 秒。双端结算完整敌方回合和下一轮抽牌最多等待 240 秒，主菜单预载、新局和恢复场景加载各最多等待 360 秒。客户端使用正常 `Disconnect(Quit, false)` 发送原生断线通知；本入口不证明突然断网或进程崩溃恢复。没有逐用例重启，没有键鼠、Viewport 输入、按钮信号或伪造点击。
 
 退出码 `0` 仅表示该次报告所有门禁通过；`1` 表示原生进程或证据失败；`2` 表示参数、环境、基线或启动前条件不满足。最终控制台打印 `report` 的绝对路径。完整报告位于 `artifacts/multiplayer/<run_id>/report.json`；每端的原始日志、独立 profile 和 PID 回执保存在对应的 `artifacts/headless/<run_id>-host|client/`。日志和存档属于本机证据，不提交到 Git。
 
@@ -26,9 +28,9 @@ python tools/multiplayer_suite.py --execute-native --use-deployed --display wind
 
 | 阶段 | 真正执行的原生路径 | 独立检查 |
 |---|---|---|
-| `native-checkpoint` | `NetHostGameService.StartENetHost`；客户端 `JoinFlow.Begin(ENetClientConnectionInitializer, SceneTree)`；`StartRunLobby` 两端就绪；`NGame.StartNewMultiplayerRun`；`RunManager.EnterMapCoord` | 两个原生玩家 ID `1/2`、两个独立 OS PID、实际 ENet transport、原生 checksum 和 replay writer 均开启；原生 `current_run_mp.save` 存在；记录真实起手状态 |
-| `simultaneous-engage` | 两端只提交各自拥有的 B04，均走 `ActionQueueSynchronizer.RequestEnqueue(new PlayCardAction(...))` | 两次实际付费、两条实际执行回执；共享敌人只行动一次；起始遗物只给实际先完成迎战的发起者抽一张；两端完整快照一致 |
-| `owner-scoped-domain-lightning` | 主机付费 C05，客户端付费 B03 | 领域轮数为 `[1, 0]`，各持有者雷伤批次计数为 `[1, 1]`；客户端不会继承另一名玩家的攻击附雷；两端能量、效果与状态一致 |
+| `native-checkpoint` | `NetHostGameService.StartENetHost`；客户端 `JoinFlow.Begin`（0.115 先用客户端服务和连接初始化器构造 `JoinFlow`，再传入 `SceneTree`）；`StartRunLobby` 两端就绪；`NGame.StartNewMultiplayerRun`；`RunManager.EnterMapCoord` | 两个原生玩家 ID `1/2`、两个独立 OS PID、实际 ENet transport、原生 checksum 和 replay writer 均开启；原生 `current_run_mp.save` 存在；记录真实起手状态 |
+| `simultaneous-engage` | 两端只提交各自拥有的 B04，均走 `ActionQueueSynchronizer.RequestEnqueue(new PlayCardAction(...))` | 两次实际付费、两条实际执行回执；共享敌人只行动一次；起始遗物只给实际先完成迎战的发起者抽一张并回 1 能量；两端完整快照一致 |
+| `owner-scoped-domain-lightning` | 主机付费 C05，客户端付费 B03 | 领域轮数为 `[1, 0]`，各持有者雷伤批次计数为 `[0, 1]`。主机 C05 先攻击再开领域，客户端 B03 只产生自身雷伤。核对两端能量、效果与状态 |
 | `native-beast-identities` | 两端各付费 R29；生产 `BeastForms` 经 `CardCmd.Exhaust` 和 `AddGeneratedCardToCombat` 创建实体 | 四个材料真实消耗、四个原生生成历史；每名玩家的材料与 T01/T02 使用四个不同 combat-card ID；升级和共享下一次费用优惠保留；新卡无 `DeckVersion`；两份永久牌组不变 |
 | `normal-turn-boundary` | 每端提交自己玩家的原生 `EndPlayerTurnAction`，经动作同步队列送至双方 | 原生共同结束回合；已经提前使用的敌人行动不再重复；下一正常轮迎战恢复；领域在正常起手抽牌后到期；雷伤计数归零 |
 | `engage-before-disconnect` | 下一轮再次提交两端 B04 | 确实存在已经使用的共享机会，随后才进行真实断线；防止用全新空状态冒充恢复验收 |

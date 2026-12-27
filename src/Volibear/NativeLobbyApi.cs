@@ -7,8 +7,7 @@ using System.Threading.Tasks;
 namespace Volibear;
 
 /// <summary>
-/// Acceptance-only binding to the game's own 0.107.1 lobby APIs, checked against
-/// the complete pinned reference listed in docs/MULTIPLAYER_ACCEPTANCE.md.
+/// Acceptance-only binding to the installed game's public lobby APIs.
 /// Match public signatures, reject ambiguous/unknown shapes, and record the actual
 /// methods used. This is not a network transport or a production compatibility shim.
 /// </summary>
@@ -84,6 +83,7 @@ public class NativeLobbyProbeListener : DispatchProxy
         bool recognized = method.Name switch
         {
             "BeginRun" => method.ReturnType == typeof(void) && method.GetParameters().Length is 0 or 3,
+            "GameModeChanged" => method.ReturnType == typeof(void) && method.GetParameters().Length == 0,
             "ShouldAllowRunToBegin" => method.ReturnType == typeof(Task<bool>) && method.GetParameters().Length == 0,
             "PlayerConnected" or "PlayerChanged" or "AscensionChanged" or "SeedChanged" or "ModifiersChanged"
                 or "MaxAscensionChanged" or "RemotePlayerDisconnected" or "LocalPlayerDisconnected"

@@ -12,6 +12,9 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+#if STS2_0_115
+using MegaCrit.Sts2.Core.Runs;
+#endif
 
 namespace Volibear.Core;
 
@@ -52,6 +55,9 @@ public static class EngageCmd
         h.CreateClassProcessor(typeof(SkipConsumedAction)).Patch();
         h.CreateClassProcessor(typeof(SkipConsumedIntent)).Patch();
         h.CreateClassProcessor(typeof(AbandonCombat)).Patch();
+#if STS2_0_115
+        h.CreateClassProcessor(typeof(LeaveRun)).Patch();
+#endif
         CombatManager.Instance.CombatSetUp += _ => Reset();
         CombatManager.Instance.CombatEnded += _ => Reset();
         installed = true;
@@ -162,6 +168,19 @@ public static class EngageCmd
     {
         private static void Prefix() => Reset();
     }
+
+#if STS2_0_115
+    // On a native disconnect the 0.115 run can return to the menu without
+    // observing the short CombatManager.Reset wrapper or a CombatEnded event.
+    [HarmonyPatch(typeof(RunManager), nameof(RunManager.CleanUp), new[] { typeof(bool) })]
+    private static class LeaveRun
+    {
+        private static void Postfix()
+        {
+            if (CombatManager.Instance.DebugOnlyGetState() is null) Reset();
+        }
+    }
+#endif
 
     [HarmonyPatch(typeof(Creature), nameof(Creature.DamageBlockInternal))]
     internal static class ObserveAbsorption

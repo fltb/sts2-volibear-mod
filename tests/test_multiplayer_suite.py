@@ -63,7 +63,7 @@ def fixture(folder):
     peer_records = {}
     for role in tokens:
         envelope = dict(schema=1, token=tokens[role], pair=pair, role=role, pid=pids[role])
-        begin = dict(envelope, userRoot=str(roots[role]), gameVersion='v0.107.1', gameCommit='59260271',
+        begin = dict(envelope, userRoot=str(roots[role]), gameVersion=gate.EXPECTED_GAME_VERSION, gameCommit=gate.EXPECTED_GAME_COMMIT,
                      testMode=False, assemblyMvid='00000000-0000-0000-0000-000000000001',
                      transport='native-ENet-loopback', osInput=False, simulatedClicks=False, processRestarts=0)
         stages = []
@@ -179,6 +179,10 @@ class PeerEvidence(unittest.TestCase):
         self.assertTrue(self.verdict(changed)['errors'])
 
     def test_peer_state_and_candidate_drift_fail(self):
+        for key in ('gameVersion', 'gameCommit'):
+            changed = copy.deepcopy(self.records)
+            changed['client']['begin'][key] += '-stale'
+            self.assertTrue(self.verdict(changed)['errors'])
         changed = copy.deepcopy(self.records)
         changed['client']['stages'][1]['state']['enemies'][0]['hp'] = 29
         self.assertTrue(self.verdict(changed)['errors'])
@@ -265,6 +269,26 @@ class PeerRunner(unittest.TestCase):
             self.assertIn('--force-steam=off', row['command'])
             self.assertEqual(row['env']['VOLIBEAR_TEST_SCENARIO'], 'multiplayer-suite')
             self.assertEqual(row['env']['VOLIBEAR_TEST_PRIVATE_DESKTOP'], '1')
+
+    @unittest.skipIf(suite.h.IS_WINDOWS, 'POSIX headless game')
+    def test_headless_peers_use_native_executables_and_matching_stock_control(self):
+        def launch(game, directory, env, command, timeout, display, *_):
+            self.assertEqual(display, 'headless')
+            self.assertEqual(command[0], str(suite.h.game_executable(game)))
+            self.assertIn('--headless', command)
+            self.assertIn('--force-steam=off', command)
+            self.assertNotIn('--bootstrap', command)
+            pid = 100 if env['VOLIBEAR_MULTIPLAYER_ROLE'] == 'host' else 200
+            return dict(pid=pid, checks={'complete': True}), ''
+
+        with ExitStack() as stack:
+            stock = self.patches(stack)
+            stack.enter_context(mock.patch.object(suite.h, 'IS_WINDOWS', False))
+            stack.enter_context(mock.patch.object(suite, 'launch_peer', side_effect=launch))
+            report = suite.run_suite(self.folder, display='headless')
+        stock.assert_called_once_with(self.folder, 300, 600, 'headless')
+        self.assertEqual(report['status'], 'passed')
+        self.assertEqual(report['multiplayer_processes'], 2)
 
     def test_inherited_scenarios_and_old_peer_settings_are_removed(self):
         with mock.patch.object(suite.h, 'IS_WINDOWS', True):

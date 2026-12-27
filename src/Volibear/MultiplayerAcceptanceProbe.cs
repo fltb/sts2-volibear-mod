@@ -73,6 +73,11 @@ internal static class MultiplayerAcceptanceProbe
             "Invalid peer readiness identity");
     }
 
+    // The menu becomes visible while Common is still loading. Starting a run
+    // then can race the background texture loader on the dummy renderer.
+    private static bool MenuReady() => NGame.Instance is { MainMenu: not null, Transition.InTransition: false }
+        && SaveManager.Instance.IsProfileInitialized && !NAssetLoader.Instance.IsProcessing();
+
     private static CombatState State => CombatManager.Instance.DebugOnlyGetState()
         ?? throw new InvalidOperationException("Native combat missing");
     private static Player Local => State.Players.Single(p => p.NetId == session.NetId);
@@ -235,7 +240,7 @@ internal static class MultiplayerAcceptanceProbe
             Need(!MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn && !MegaCrit.Sts2.Core.Platform.Steam.SteamInitializer.Initialized,
                 "Native multiplayer acceptance requires TestMode=false and Steam disabled");
             session = new(role == "host", ushort.Parse(Env("VOLIBEAR_MULTIPLAYER_PORT")), Barrier);
-            await session.Until(() => NGame.Instance?.MainMenu is not null && SaveManager.Instance.IsProfileInitialized, "initialized native main menu");
+            await session.Until(MenuReady, "initialized native main menu", timeoutSeconds: 360);
             SaveManager.Instance.Progress.GetOrCreateCharacterStats(ModelDb.Character<VolibearCharacter>().Id);
             SaveManager.Instance.SetFtuesEnabled(false);
             // RunManager does not allocate ActionQueueSet/ActionExecutor until
@@ -324,7 +329,9 @@ internal static class MultiplayerAcceptanceProbe
             // alone changes only this peer's readiness and never informs its partner.
             RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(
                 new EndPlayerTurnAction(Local, Local.PlayerCombatState!.TurnNumber));
-            await session.Until(() => Quiet() && State.RoundNumber == previousRound + 1, "both native end-turn actions");
+            // Two software-rendered peers can spend over 90s on the enemy animations and next draw.
+            await session.Until(() => Quiet() && State.RoundNumber == previousRound + 1,
+                "both native end-turn actions", timeoutSeconds: 240);
             Need(Moves(target) == targetMoves && !EngageCmd.Consumed(target) && Players.All(p => p.Creature.GetPowerAmount<DomainPower>() == 0)
                 && Players.All(p => LightningBatches.GetTurnCount(p.Creature) == 0), "Normal turn did not skip spent action / reset domain and counters");
             await Stage("normal-turn-boundary", new { roundBefore = previousRound, roundAfter = State.RoundNumber,
@@ -349,7 +356,8 @@ internal static class MultiplayerAcceptanceProbe
             // Client LocalPlayerDisconnected already starts the native error/menu
             // transition. Starting a second transition races scene cleanup.
             if (session.Host) await session.Await(NGame.Instance!.ReturnToMainMenu(), "native disconnected host cleanup");
-            await session.Until(() => NGame.Instance?.MainMenu is not null && !RunManager.Instance.IsInProgress, "native main menu after disconnect");
+            await session.Until(() => MenuReady() && !RunManager.Instance.IsInProgress,
+                "native main menu after disconnect", timeoutSeconds: 360);
             NModalContainer.Instance?.Clear(); // Close only the expected native disconnect error after cleanup.
             NativeAcceptanceRunHost.RequireClean();
             Need(EngageCmd.EarlyOpportunityEntryCount == 0 && EngageCmd.NaturalOpportunityEntryCount == 0,

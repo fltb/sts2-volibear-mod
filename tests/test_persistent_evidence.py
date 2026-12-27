@@ -3,12 +3,13 @@ import copy
 import json
 import unittest
 from tools.persistent_evidence import (PERSISTENT_CASES, ADDITIONAL_CASES, ENGAGEMENT_CASES, SPECIAL_CASES, PREFIX, case_statuses,
+                                       EXPECTED_GAME_VERSION, EXPECTED_GAME_COMMIT,
                                        persistent_contract_evidence, validate_persistent_result)
 
 
 def report(case):
     r=dict(token='run-test',scenario='persistent-contract',variant=case,completed=True,
-           gameVersion='v0.107.1',gameCommit='59260271',testMode=False,
+           gameVersion=EXPECTED_GAME_VERSION,gameCommit=EXPECTED_GAME_COMMIT,testMode=False,
            acceptance='mechanism-autoplay-not-payment-not-formal-enemy',character='VolibearCharacter',
            enemyIds=[1,2,3],enemyTypes=['LeafSlimeS','TwigSlimeS','LeafSlimeM'],inputs=[],snapshots=[],beforeEffects=[],batches=[],
            draw=None,engage=None,playHistory=[],drawHistory=[],damageHistory=[])
@@ -215,7 +216,7 @@ def additional_report(case):
         'PP-R16-passive-block-excluded':[app('BattleBodyPower',1),app('ThunderArmorPower',3)],
     }
     hit=lambda e,n,props=8,card='played',b=0,player=False:dict(target=e,playerTarget=player,hpLost=n,blocked=b,props=props,cardRef=card)
-    r=dict(token='run-test',scenario='persistent-contract',variant=case,completed=True,schema='additional-v1',gameVersion='v0.107.1',gameCommit='59260271',
+    r=dict(token='run-test',scenario='persistent-contract',variant=case,completed=True,schema='additional-v1',gameVersion=EXPECTED_GAME_VERSION,gameCommit=EXPECTED_GAME_COMMIT,
            testMode=False,acceptance='mechanism-autoplay-not-payment-not-formal-enemy',character='VolibearCharacter',enemyIds=ids,
            enemyTypes=['Chomper','Chomper'] if two else ['LeafSlimeS','TwigSlimeS','LeafSlimeM'],setup=setups[case],before=before,after=after,
            batches=[],beforeEffects=[],finishedEffects=[],played=None,phaseBlockGains=[],clearPreventers=['BarricadePower'] if case=='PP-U03-other-retention' else (['StandingPower'] if standing else []),
@@ -316,7 +317,7 @@ class AdditionalPersistentEvidenceTests(unittest.TestCase):
 
 def engagement_report(case):
     lingering=case=='PP-U19-draw-before-extend';pool=case=='PP-R18-independent-batches'
-    r=dict(token='run-test',scenario='persistent-contract',variant=case,completed=True,schema='engagement-v1',gameVersion='v0.107.1',gameCommit='59260271',
+    r=dict(token='run-test',scenario='persistent-contract',variant=case,completed=True,schema='engagement-v1',gameVersion=EXPECTED_GAME_VERSION,gameCommit=EXPECTED_GAME_COMMIT,
            testMode=False,acceptance='mechanism-autoplay-not-payment-not-formal-enemy',character='VolibearCharacter',enemyIds=[1,2,3],
            enemyTypes=['LeafSlimeS','TwigSlimeS','LeafSlimeM'],removedRelics=['HuntersHeart'],initialMoves=['TACKLE_MOVE','TACKLE_MOVE','CLUMP_SHOT'],
            stages=[],receipts=[],batches=[],drawResponses=[],consumed=[True,False,False] if lingering else [False]*3 if pool else [True,True,False],
@@ -403,7 +404,7 @@ class EngagementPersistentEvidenceTests(unittest.TestCase):
 
 def special_report(case):
     nested=case=='PP-U25-live-finish-count'
-    r=dict(token='run-test',scenario='persistent-contract',variant=case,completed=True,schema='special-v1',gameVersion='v0.107.1',gameCommit='59260271',
+    r=dict(token='run-test',scenario='persistent-contract',variant=case,completed=True,schema='special-v1',gameVersion=EXPECTED_GAME_VERSION,gameCommit=EXPECTED_GAME_COMMIT,
            testMode=False,character='VolibearCharacter',acceptance='native-nested-autoplay-not-payment' if nested else 'native-action-queue-not-mouse',
            enemyIds=[1,2,3],enemyTypes=['LeafSlimeS','TwigSlimeS','LeafSlimeM'],removedRelics=['HuntersHeart'],eliminated=[],special={},
            beforeEffects=[],playHistory=[],drawHistory=[],energyHistory=[],damageHistory=[])

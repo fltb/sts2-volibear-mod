@@ -46,7 +46,7 @@ def synthetic(variant, *, random_targets=None):
     destination=[dict(cardRef=f'starter-{i}',type='Volibear_'+model) for i,model in enumerate(models)]
     starter_setup=dict(moved=deepcopy(destination[5:]),destination=destination,movedCount=5,target='Draw',position='Bottom',skipVisuals=False)
     result=dict(starterSetup=starter_setup,schema=2,token='unit-fixture-not-native',variant=variant,scenario='card-face-acceptance',acceptance=gate.ACCEPTANCE,
-                version='v0.107.1',commit='59260271',testMode=False,character='VolibearCharacter',enemyTypes=['LeafSlimeS','TwigSlimeS','LeafSlimeM'],
+                version=gate.EXPECTED_GAME_VERSION,commit=gate.EXPECTED_GAME_COMMIT,testMode=False,character='VolibearCharacter',enemyTypes=['LeafSlimeS','TwigSlimeS','LeafSlimeM'],
                 playerId=0,enemyIds=[1,2,3],enemyOrder=[0,1,2],cards=cards,sourceIdentity=identity,starterDrawOrder=originals,
                 response=None,before=e['before'],after=e['after'],choice=None,selections=[],conversions=conversions,
                 action=dict(id=aid,state='Finished',type='PlayCardAction',context='GameActionPlayerChoiceContext',actionType='CombatPlayPhaseOnly',
@@ -230,7 +230,7 @@ class CardFaceEvidenceTests(unittest.TestCase):
         r=synthetic('B01-base-plain')
         self.assertFalse(gate.validate_card_face_result(r,'another-run','B01-base-plain'))
         self.assertFalse(gate.validate_card_face_result(r,r['token'],'B01-upgrade-plain'))
-        r['version']='v0.107.2';self.assertFalse(self.valid(r))
+        r['version']+='-stale';self.assertFalse(self.valid(r))
         r=synthetic('B01-base-plain');line=gate.PREFIX+json.dumps(r)
         self.assertEqual(gate.extract_card_face_result(line,r['token'],r['variant']),r)
         with self.assertRaises(ValueError):gate.extract_card_face_result(line+'\n'+line,r['token'],r['variant'])

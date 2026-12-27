@@ -67,7 +67,11 @@ internal sealed class NativeMultiplayerSession(bool host, ushort port, Func<stri
 
     private void StartHost()
     {
+#if STS2_0_115
+        service = new MegaCrit.Sts2.Core.Multiplayer.NetHostGameService(MegaCrit.Sts2.Core.Multiplayer.PeerVersionInfo.LocalDefault());
+#else
         service = NativeLobbyApi.New(NativeType("Multiplayer.NetHostGameService"));
+#endif
         if (Call(service, "StartENetHost", port, 1) is { } error)
             throw new InvalidOperationException("Native ENet listen failed: " + error);
     }
@@ -75,19 +79,36 @@ internal sealed class NativeMultiplayerSession(bool host, ushort port, Func<stri
     private async Task<object> Join()
     {
         var type = NativeType("Multiplayer.Game.JoinFlow");
-        var flow = NativeLobbyApi.New(type);
         var initializer = NativeLobbyApi.New(NativeType("Multiplayer.Connection.ENetClientConnectionInitializer"), 2UL, "127.0.0.1", port);
-        // In pinned 0.107.1 Begin creates NetService before its first await and
-        // starts NetServiceUpdateLoop using this real SceneTree. A null tree or
-        // reading NetService before Begin would make the client unable to join.
+#if STS2_0_115
+        service = new MegaCrit.Sts2.Core.Multiplayer.NetClientGameService(MegaCrit.Sts2.Core.Multiplayer.PeerVersionInfo.LocalDefault());
+        var flow = NativeLobbyApi.New(type, service, initializer);
+#else
+        var flow = NativeLobbyApi.New(type);
+#endif
+        // JoinFlow pumps its own connection until Begin returns.
         nativeJoinLoop = true;
         try
         {
+#if STS2_0_115
+            var pending = Call(flow, "Begin", (SceneTree)Engine.GetMainLoop());
+#else
             var pending = Call(flow, "Begin", initializer, (SceneTree)Engine.GetMainLoop());
+#endif
             service = NativeLobbyApi.Get(flow, "NetService") ?? throw new InvalidOperationException("JoinFlow did not create its native service");
             return await Await(pending, "native JoinFlow.Begin") ?? throw new InvalidOperationException("Native join returned no result");
         }
         finally { nativeJoinLoop = false; }
+    }
+
+    private object NewStandardLobby()
+    {
+        var type = NativeType("Multiplayer.Game.Lobby.StartRunLobby");
+#if STS2_0_115
+        return NativeLobbyApi.New(type, GameMode.Standard, false, service, listener, 2);
+#else
+        return NativeLobbyApi.New(type, GameMode.Standard, service, listener, 2);
+#endif
     }
 
     internal async Task<RunState> Start(string seed)
@@ -97,9 +118,13 @@ internal sealed class NativeMultiplayerSession(bool host, ushort port, Func<stri
         if (host)
         {
             StartHost();
-            lobby = NativeLobbyApi.New(NativeType("Multiplayer.Game.Lobby.StartRunLobby"), GameMode.Standard, service, listener, 2);
+            lobby = NewStandardLobby();
             var unlocks = Call(SaveManager.Instance, "GenerateUnlockStateFromProgress");
+#if STS2_0_115
+            Call(lobby, "AddLocalHostPlayer", unlocks, 0, 0);
+#else
             Call(lobby, "AddLocalHostPlayer", unlocks, 0);
+#endif
             Call(lobby, "SetLocalCharacter", ModelDb.Character<VolibearCharacter>());
             Call(lobby, "SetSeed", seed);
             await barrier("new-listening");
@@ -109,7 +134,7 @@ internal sealed class NativeMultiplayerSession(bool host, ushort port, Func<stri
             await barrier("new-listening");
             var join = await Join();
             var message = NativeLobbyApi.Get(join, "joinResponse") ?? throw new InvalidOperationException("Expected native new-run lobby join response");
-            lobby = NativeLobbyApi.New(NativeType("Multiplayer.Game.Lobby.StartRunLobby"), GameMode.Standard, service, listener, 2);
+            lobby = NewStandardLobby();
             Call(lobby, "InitializeFromMessage", message);
             Call(lobby, "SetLocalCharacter", ModelDb.Character<VolibearCharacter>());
         }
@@ -122,9 +147,16 @@ internal sealed class NativeMultiplayerSession(bool host, ushort port, Func<stri
             throw new InvalidOperationException("Unexpected native BeginRun payload");
         // Native selection screens detach their lobby handlers before RunLobby
         // is installed. Keep the connected service and input synchronizer alive.
+#if STS2_0_115
+        var players = Call(lobby, "GeneratePlayers", seed);
+#endif
         Call(lobby, "CleanUp", false);
-        return (RunState)(await Await(Call(NGame.Instance!, "StartNewMultiplayerRun", lobby, true, begin[1], begin[2], seed, 0),
-            "native StartNewMultiplayerRun") ?? throw new InvalidOperationException("Native new run missing"));
+#if STS2_0_115
+        var start = Call(NGame.Instance!, "StartNewMultiplayerRun", players, lobby, true, begin[1], begin[2], seed, 0);
+#else
+        var start = Call(NGame.Instance!, "StartNewMultiplayerRun", lobby, true, begin[1], begin[2], seed, 0);
+#endif
+        return (RunState)(await Await(start, "native StartNewMultiplayerRun") ?? throw new InvalidOperationException("Native new run missing"));
     }
 
     internal async Task<RunState> Load(SerializableRun? checkpoint)
@@ -146,7 +178,13 @@ internal sealed class NativeMultiplayerSession(bool host, ushort port, Func<stri
             var message = NativeLobbyApi.Get(join, "loadJoinResponse") ?? throw new InvalidOperationException("Expected native saved-run lobby join response");
             lobby = NativeLobbyApi.New(NativeType("Multiplayer.Game.Lobby.LoadRunLobby"), service, listener, message);
         }
-        await Until(() => ((IEnumerable)NativeLobbyApi.Get(lobby, "ConnectedPlayerIds")!).Cast<object>().Count() == 2, "original player identities in saved-run lobby");
+#if STS2_0_115
+        const string playerIds = "PlayerIds";
+#else
+        const string playerIds = "ConnectedPlayerIds";
+#endif
+        await Until(() => ((IEnumerable)NativeLobbyApi.Get(lobby, playerIds)!).Cast<ulong>().Order().SequenceEqual([1UL, 2UL]),
+            "original player identities in saved-run lobby");
         await barrier("load-lobby-joined");
         Call(lobby, "SetReady", true);
         await Until(() => listener.Began.Task.IsCompleted, "native saved lobby BeginRun");

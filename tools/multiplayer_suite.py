@@ -86,8 +86,8 @@ def launch_peer(game, directory, env, command, timeout, display, stock, stock_ev
 @h.test_output.session()
 def run_suite(game, *, display=None, timeout=900, frames=108000):
     display = display or ('background' if h.IS_WINDOWS else 'xvfb')
-    if display not in (('background',) if h.IS_WINDOWS else ('xvfb', 'window')):
-        raise ValueError('Multiplayer suite requires a private background desktop on Windows or xvfb/window on POSIX')
+    if display not in (('background',) if h.IS_WINDOWS else ('xvfb', 'window', 'headless')):
+        raise ValueError('Multiplayer suite requires a private background desktop on Windows or xvfb/window/headless on POSIX')
     if type(timeout) is not int or not 120 <= timeout <= 14400:
         raise ValueError('timeout must be an integer in 120..14400 seconds per peer')
     if type(frames) is not int or not 7200 <= frames <= 864000:
@@ -150,7 +150,7 @@ def main(argv=None):
     parser.add_argument('--execute-native', action='store_true')
     parser.add_argument('--use-deployed', action='store_true')
     parser.add_argument('--game-dir', type=Path)
-    parser.add_argument('--display', choices=['background', 'xvfb', 'window'])
+    parser.add_argument('--display', choices=['background', 'xvfb', 'window', 'headless'])
     parser.add_argument('--timeout', type=int, default=900)
     parser.add_argument('--frames', type=int, default=108000)
     args = parser.parse_args(argv)

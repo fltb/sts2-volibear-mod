@@ -4,6 +4,7 @@ using Volibear;
 public interface IProbeLobby
 {
     void PlayerConnected(ulong player);
+    void GameModeChanged();
     void BeginRun(string seed, List<string> acts, IReadOnlyList<string> modifiers);
     void LocalPlayerDisconnected(string reason);
     void RemotePlayerDisconnected(ulong player);
@@ -50,6 +51,7 @@ internal static class Program
         contract.PlayerConnected(1);
         Check(listener.Failure is null && !listener.Began.Task.IsCompleted);
         Check(await contract.ShouldAllowRunToBegin());
+        contract.GameModeChanged();
         contract.BeginRun("seed", ["act"], Array.Empty<string>());
         Check((string)(await listener.Began.Task)[0]! == "seed");
         contract.BeginRun("again", [], []);

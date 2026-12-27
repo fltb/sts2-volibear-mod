@@ -9,7 +9,7 @@ import unittest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from card_lifecycle_evidence import (CASES,CODES,POWER_CARDS,POWER_TYPES,EXISTING,PREFIX,BATCH_PREFIX,
-    ACCEPTANCE,plan,validate,card_lifecycle_evidence,card_lifecycle_batch_evidence,same)
+    ACCEPTANCE,EXPECTED_GAME_VERSION,EXPECTED_GAME_COMMIT,plan,validate,card_lifecycle_evidence,card_lifecycle_batch_evidence,same)
 
 
 def u07_fixture():
@@ -81,7 +81,7 @@ def u07_fixture():
         snapshot['hand']=[row['cardRef'] for row in moved]
         snapshot['handCards']=[dict(row,cost=1) for row in moved]
     return dict(schema=1,token='test',runRef='run-1',scenario='card-lifecycle',variant='U07-base',code='U07',upgraded=False,completed=True,
-                version='v0.107.1',commit='59260271',testMode=False,acceptance=ACCEPTANCE,playerRef='player',ownerRef='owner',original=original,
+                version=EXPECTED_GAME_VERSION,commit=EXPECTED_GAME_COMMIT,testMode=False,acceptance=ACCEPTANCE,playerRef='player',ownerRef='owner',original=original,
                 fixtures=fixtures,actions=actions,transitions=transitions,confirmations=[],choiceSync=[],
                 reentry=dict(beforeExit=before_exit,afterReentry=fresh,samePlayer=True,combatChanged=True),final=deepcopy(current))
 
