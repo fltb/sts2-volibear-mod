@@ -108,7 +108,7 @@ public static class ModEntry
             },
             name => GD.Print("[Volibear] PATCH_MODULE_OK " + name));
         failures.AddRange(moduleFailures);
-        if (System.Environment.GetEnvironmentVariable("VOLIBEAR_SKIP_AUDIO_BANK") == "1")
+        if (!Presentation.VolibearAudioBridge.UseNativeBank)
         {
             GD.Print("[Volibear] AUDIO skipped=true");
         }

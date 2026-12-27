@@ -36,6 +36,27 @@ def method(source, signature):
     return source[start:cursor]
 
 
+class NativeAudioAvailabilityTests(unittest.TestCase):
+    def test_missing_event_allows_fallback_without_native_instance_or_raw_path_retry(self):
+        runtime = fixture_runtime(self, 'sdk', root=ROOT)
+        bridge = NATIVE_AUDIO.with_name('VolibearAudioBridge.cs').read_text(encoding='utf-8')
+        prefix = method(NATIVE_AUDIO.read_text(encoding='utf-8'), 'internal static bool BeforeNativeOneShot(')
+        methods = [method(bridge, signature) for signature in (
+            'private static (GodotObject Server, string Guid)? ResolveEvent(',
+            'internal static bool PlayCue(', 'internal static void PlayMapped(')]
+        fixture = (ROOT / 'tests/presentation_bridge_behavior/AudioGuard.cs').read_text(encoding='utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / 'AudioGuard.csproj'
+            project.write_text('''<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
+                <OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework>
+                <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NuGetAudit>false</NuGetAudit>
+                </PropertyGroup></Project>''', encoding='utf-8')
+            code = fixture.replace('// PRODUCTION_AUDIO_METHODS', '\n'.join([prefix, *methods]))
+            (project.parent / 'Program.cs').write_text(code, encoding='utf-8')
+            result = runtime.run(project)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
 class PresentationBridgeBehaviorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

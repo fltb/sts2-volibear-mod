@@ -40,7 +40,11 @@ internal static class VolibearNativeAudio
         if (path is null) return true;
         // Our own bank events resolve through the game's entry instead of the raw path.
         if (VolibearAudioBridge.IsVolibearEvent(path))
-            return !VolibearAudioBridge.PlayMapped(path, volume);
+        {
+            VolibearAudioBridge.PlayMapped(path, volume);
+            // A missing custom event must not reach the same native lookup by raw path.
+            return false;
+        }
         // Exact matches only: do not silence another character, user resource,
         // added event, or even another mod's legitimate event under this prefix.
         return path is not (

@@ -6,14 +6,15 @@ using MegaCrit.Sts2.Core.Nodes.Audio;
 namespace Volibear.Presentation;
 
 /// <summary>
-/// Routes our FMOD events through the game's own one-shot entry point instead of
-/// creating instances ourselves: the game owns playback, the bank only needs to be
-/// registered. Missing events are logged and skipped, never handed to the addon.
+/// Routes our FMOD events through the game's one-shot entry point. The effect
+/// player uses its packaged Ogg stream when the native event is unavailable.
 /// </summary>
 internal static class VolibearAudioBridge
 {
     internal const string BankPath = "res://VolibearArt/audio/fmod/Volibear.bank";
     internal const string EventPrefix = "event:/volibear/";
+
+    internal static bool UseNativeBank { get; } = Environment.GetEnvironmentVariable("VOLIBEAR_SKIP_AUDIO_BANK") != "1";
 
     private static readonly Dictionary<string, string> Guids = new(StringComparer.Ordinal);
     private static bool _mapLoaded;
@@ -64,47 +65,44 @@ internal static class VolibearAudioBridge
     /// </summary>
     internal static float SfxBusGain() => VolibearEffects.SfxChainGain();
 
-    /// <summary>Plays one of our cues through NAudioManager, exactly like a native sound.</summary>
+    private static (GodotObject Server, string Guid)? ResolveEvent(string eventPath)
+    {
+        if (!UseNativeBank || GuidFor(eventPath) is not { } guid) return null;
+        var server = Engine.GetSingleton("FmodServer");
+        if (server is null || !server.HasMethod("check_event_guid")) return null;
+        // The GUID map outlives FMOD's cache across rooms. Creating an instance
+        // with an absent description can fault in native code before Call returns.
+        if (!server.Call("check_event_guid", guid).AsBool())
+        {
+            EnsureBank();
+            if (!server.Call("check_event_guid", guid).AsBool()) return null;
+        }
+        return (server, guid);
+    }
+
     internal static bool PlayCue(string eventPath, float volume)
     {
-        if (GuidFor(eventPath) is null)
-        {
-            GD.PushWarning("[Volibear] FMOD event missing from GUID map: " + eventPath);
-            return false;
-        }
         var manager = NAudioManager.Instance;
-        if (manager is null) return false;
+        if (manager is null || ResolveEvent(eventPath) is null) return false;
         manager.PlayOneShot(eventPath, new Dictionary<string, float>(), volume);
         return true;
     }
 
-    /// <summary>
-    /// Runs inside the game's PlayOneShot prefix: resolve our path to the loaded
-    /// bank's GUID and start it. Returns true when the sound was started here.
-    /// </summary>
-    internal static bool PlayMapped(string eventPath, float volume)
+    // The prefix can also be entered directly by native or third-party callers.
+    internal static void PlayMapped(string eventPath, float volume)
     {
-        var guid = GuidFor(eventPath);
-        if (guid is null)
-        {
-            GD.PushWarning("[Volibear] FMOD event missing from GUID map: " + eventPath);
-            return false;
-        }
-        var server = Engine.GetSingleton("FmodServer");
-        if (server is null) return false;
-        EnsureBank();
+        if (ResolveEvent(eventPath) is not { } resolved) return;
+        var (server, guid) = resolved;
+        var applied = volume * SfxBusGain();
+        if (!float.IsFinite(applied)) return;
         var instance = server.Call("create_event_instance_with_guid", guid);
         if (instance.VariantType == Variant.Type.Nil)
         {
             GD.PushWarning("[Volibear] FMOD event not loaded: " + eventPath);
-            return false;
+            return;
         }
         var obj = instance.AsGodotObject();
-        if (obj is null) return false;
-        // No artificial ceiling: the authored level is the level. Only a non-finite
-        // value is rejected, because FMOD cannot represent it.
-        var applied = volume * SfxBusGain();
-        if (!float.IsFinite(applied)) return false;
+        if (obj is null) return;
         GD.Print($"[Volibear] CUE {eventPath} vol={applied:0.####}");
         if (!_gainLogged)
         {
@@ -113,7 +111,6 @@ internal static class VolibearAudioBridge
         }
         obj.Set("volume", applied);
         obj.Call("start");
-        return true;
     }
 
     /// <summary>One-shot diagnostic: what the game's buses actually hold when a cue plays.</summary>
