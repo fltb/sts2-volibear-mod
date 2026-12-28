@@ -1,6 +1,6 @@
 # 正式版和 PBE 通道工作流
 
-> 当前交付基线为 Mod 0.1.6、稳定版 0.111.1 / cc1f9462、PBE 0.115.0 / 5b7e59a8 和 BaseLib 3.4.8。渠道版本、提交号和编译常量以 `compat/profiles.json` 为准。
+> 当前交付基线为 Mod 0.1.7、稳定版 0.111.1 / cc1f9462、PBE 0.115.0 / 5b7e59a8 和 BaseLib 3.4.8。渠道版本、提交号和编译常量以 `compat/profiles.json` 为准。
 
 两个本地构建目标为正式版 v0.111.1（`GameChannel=stable`）和 PBE v0.115.0（`GameChannel=beta`）。
 为每个通道保留一份独立游戏副本，编译时分别指定 `Sts2DataDir` 和 `BaseLibPath`。

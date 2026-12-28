@@ -30,7 +30,7 @@ DISTRIBUTION_NOTICES = {
     'licenses/audio/sources.json': ROOT / 'assets/animation/audio/sources.json',
     'licenses/audio/source/kenney/License.txt': ROOT / 'assets/animation/audio/source/kenney/License.txt',
 }
-OUTPUT = ROOT / '.local/release/Volibear-0.1.6-StS2-0.115.0.zip'
+OUTPUT = ROOT / '.local/release/Volibear-0.1.7-StS2-0.115.0.zip'
 
 
 def sha(data):

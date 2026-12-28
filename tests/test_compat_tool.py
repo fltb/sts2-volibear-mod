@@ -16,8 +16,8 @@ class CompatibilityToolTests(unittest.TestCase):
         for channel in ("stable", "pbe"):
             profile, selected, manifest = compat_config.assert_consistent(channel)
             self.assertIn(profile, ("api111", "api114", "api115"))
-            self.assertEqual(compat_config.load()["mod_version"], "0.1.6")
-            self.assertEqual(manifest["version"], "0.1.6")
+            self.assertEqual(compat_config.load()["mod_version"], "0.1.7")
+            self.assertEqual(manifest["version"], "0.1.7")
 
     def test_inspect_without_game_is_explicitly_incomplete(self):
         report = compat.inspect("pbe", None)

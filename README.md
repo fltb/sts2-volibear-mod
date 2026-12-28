@@ -49,9 +49,15 @@ damage suppression yields with a `degraded` report explaining the limited featur
 1. **Steam Workshop (Recommended):** Subscribe to [**Volibear - The Relentless Storm**](https://steamcommunity.com/sharedfiles/filedetails/?id=3840408533&l=english) on the Steam Workshop and launch the game with mods enabled.
 2. **Manual Installation:**
    * Download the archive for your game branch from [**Releases**](https://github.com/fltb/sts2-volibear-mod/releases).
-   * Choose one audio package: `riot-sound.zip` uses Riot English voices (the audio profile used by Steam Workshop); `opensound.zip` uses open audio. Install only one.
+   * For Public Beta 0.115.0, download the v0.1.7 `opensound.zip` asset. The Workshop version includes English voices. The [v0.1.3 release](https://github.com/fltb/sts2-volibear-mod/releases/tag/v0.1.3) includes the earlier Main 0.111.1 builds.
    * Extract the folder into your *Slay the Spire 2* `mods` directory.
    * Launch the game and enable the mod in the Mod Menu.
+
+### Changelog · v0.1.7 · Public Beta 0.115.0
+
+- Lightning Swipe now resolves all hits before opening Domain. Unstoppable Force refunds 1 Energy when played after an Attack.
+- Thunderous Aftermath grants 1 Energy per 4 Lightning triggers each turn and can trigger repeatedly. Thunder Armor grants 2 Block per trigger, or 3 when upgraded.
+- Updated compatibility checks for 0.115.0, cleared stale Engage state when leaving a run and added a fallback when an audio event is unavailable.
 
 ### Changelog · v0.1.3
 
@@ -104,9 +110,15 @@ Found a bug, balance issue, or localization typo? Please open an issue on [**Git
 1. **Steam 创意工坊（推荐）：** 在 Steam 创意工坊搜索并订阅 [**沃利贝尔 · 不灭狂雷**](https://steamcommunity.com/sharedfiles/filedetails/?id=3840408533&l=schinese)，启动游戏启用模组即可。
 2. **手动安装：**
    * 前往 [**Releases**](https://github.com/fltb/sts2-volibear-mod/releases)，下载与游戏分支匹配的压缩包。
-   * 音频包二选一：`riot-sound.zip` 使用 Riot 英文语音（与创意工坊相同的音频方案），`opensound.zip` 使用 open 音频。只需安装其中一个。
+   * 公测版 0.115.0 请下载 v0.1.7 的 `opensound.zip` 开放音频包。创意工坊版包含英文语音。正式版 0.111.1 的历史安装包见 [v0.1.3](https://github.com/fltb/sts2-volibear-mod/releases/tag/v0.1.3)。
    * 将解压后的模组文件夹放入《杀戮尖塔 2》游戏根目录下的 `mods` 文件夹中。
    * 启动游戏并在模组菜单中勾选启用。
+
+### 更新日志 · v0.1.7 · 公测版 0.115.0
+
+- **雷霆爪击**先结算全部攻击，再展开领域。**势不可挡**接在攻击牌后打出时返还 1 点能量。
+- **雷霆余威**每回合每累计 4 次雷伤获得 1 点能量，可反复触发。**雷甲**每次雷伤获得 2 点格挡，升级后为 3 点。
+- 更新 0.115.0 兼容性检查，修复退出对局后迎战状态残留的问题，并在音频事件不可用时使用备用音效。
 
 ### 更新日志 · v0.1.3
 
